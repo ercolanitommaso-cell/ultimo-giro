@@ -1,0 +1,43 @@
+import pg from 'pg';
+const db = new pg.Client({ host: '/tmp', port: 5544, user: 'pgt', database: 'festa' }); await db.connect();
+const sql = async (q, a) => (await db.query(q, a)).rows; let ok = 0, ko = 0;
+const t = (n, x, d) => { x ? ok++ : ko++; console.log(x ? 'ok ' : 'NO ', n, x ? '' : JSON.stringify(d)); };
+const c = async (f, a) => { const r = await fetch('http://localhost:8123/rest/v1/rpc/festa_' + f, { method: 'POST', headers: { 'cf-connecting-ip': '7.7.7.' + (a.ip || 7) }, body: JSON.stringify({ ...a, ip: undefined }) }); return { s: r.status, j: await r.json() }; };
+const A = (await c('create', { p_name: 'A' })).j, B = (await c('join', { p_code: A.code, p_name: 'B' })).j, C = (await c('join', { p_code: A.code, p_name: 'C' })).j;
+const k = p => ({ p_code: A.code, p_pid: p.pid, p_token: p.token }), get = async p => (await c('get', k(p))).j;
+const key = 'B'.repeat(87), au = 'a'.repeat(22), sub = (p, e) => c('sub', { ...k(p), p_endpoint: e, p_p256dh: key, p_auth: au });
+for (const e of ['http://fcm.googleapis.com/x', 'https://evil.com/x', 'https://fcm.googleapis.com.evil.com/x', 'https://evil.com/fcm.googleapis.com/x', 'https://fcm.googleapis.com@evil.com/x', 'https://169.254.169.254/x', 'https://xpush.apple.com/x', 'https://fcm.googleapis.com:99/x'])
+  t('indirizzo rifiutato ' + e, (await sub(B, e)).s === 400);
+t('indirizzi veri accettati', (await sub(B, 'https://fcm.googleapis.com/fcm/send/abc:def')).s === 200 && (await sub(C, 'https://web.push.apple.com/Qx')).s === 200);
+t('chiave falsa non iscrive', (await c('sub', { ...k(B), p_token: 'x', p_endpoint: 'https://fcm.googleapis.com/x', p_p256dh: key, p_auth: au })).s === 400);
+t('gli indirizzi non escono mai', !JSON.stringify(await get(A)).includes('googleapis'));
+await c('inf_start', { ...k(A), p_lvl: 2, p_every: 5, p_deck: [1, 2, 3, 4, 5, 6, 7], p_pool: { punta: [3, 4], quanti: [5], patto: [0], autore: [2], riflessi: [0], cattivo: [1] } });
+const log = async () => (await sql('delete from net.log returning b')).map(r => r.b);
+await log(); await sql('select festa__tick()'); t('non parte prima del tempo', (await get(A)).inf.round === null);
+const scade = f => sql(`update festa_rooms set inf = jsonb_set(inf, '{${f}}', to_jsonb(1)) where code = $1`, [A.code]);
+await scade('next'); await sql('select festa__tick()'); let g = await get(A), l = await log();
+t('la sfida parte dal server', g.inf.round && ['punta', 'quanti', 'patto', 'autore'].includes(g.inf.round.k) && g.inf.round.dur === 180, g.inf.round);
+t('avviso a tutti i telefoni', l.length === 1 && l[0].kind === 'sfida' && l[0].pids.length === 3, l);
+const visti = new Set();
+for (let i = 0; i < 12; i++) { g = await get(A); if (g.inf.round) visti.add(g.inf.round.k + g.inf.round.i); await scade('round,end'); await sql('select festa__tick()'); await scade('next'); await sql('select festa__tick()'); }
+t('gira tutte le domande e nessuna fuori mazzo', visti.size === 5 && [...visti].every(x => ['punta3', 'punta4', 'quanti5', 'patto0', 'autore2'].includes(x)), [...visti]);
+await c('stop', { ...k(B), p_rid: (await get(A)).inf.round.id, p_ph: 1 }); t('solo chi comanda chiude il round', (await get(A)).inf.round !== null);
+await c('stop', { ...k(A), p_rid: (await get(A)).inf.round.id, p_ph: 1 }); t('chi comanda chiude il round', (await get(A)).inf.round === null);
+await log(); const m = (await get(A)).mine[0]; await c('mission', { ...k(A), p_id: m.id, p_what: 'fatta' }); l = await log(); t('avvisa solo il fregato', l.length === 1 && l[0].kind === 'fregato' && l[0].pids[0] === m.t, l);
+await c('accuse', { ...k(A), p_who: B.pid }); l = await log(); t('avvisa chi è accusato', l[0]?.kind === 'accusa' && l[0].pids[0] === B.pid, l);
+const v = m.t === B.pid ? B : C, e = (await get(v)).inf.log.find(x => x.t === 'fatta'); await c('contest', { ...k(v), p_ev: e.id }); l = await log(); t('giuria: avvisa solo chi vota', l[0]?.kind === 'giuria' && l[0].pids.length === 1 && ![A.pid, m.t].includes(l[0].pids[0]), l);
+await c('stop', { ...k(A), p_rid: (await get(A)).inf.round.id, p_ph: 1 });
+await sql(`update festa_tokens set seen = now() - interval '5 minutes' where code = $1 and pid <> 'p1'`, [A.code]); await c('round', { ...k(A), p_k: 'riflessi', p_i: 0 }); t('riflessi senza telefoni aperti diventa patto', (await get(A)).inf.round.k === 'patto');
+await c('stop', { ...k(A), p_rid: (await get(A)).inf.round.id, p_ph: 1 }); await sql(`update festa_tokens set seen = now() - interval '2 hours' where code = $1`, [A.code]); await scade('next'); await sql('select festa__tick()');
+t('si ferma se nessuno gioca da un\'ora', (await sql(`select inf->'round' r from festa_rooms where code=$1`, [A.code]))[0].r === null); await get(A);
+await log(); for (let i = 0; i < 70; i++) await sql(`select festa__notify($1, array['p2'], 'sfida')`, [A.code]); const nn = (await sql('select count(*)::int n from net.log'))[0].n; t('massimo 60 avvisi ogni 10 minuti', nn <= 60 && nn > 20, nn);
+// passaggio da Safari all'app
+const pin = (await c('move', k(B))).j.pin; t('codice di 6 cifre', /^\d{6}$/.test(pin));
+t('codice sbagliato', !!(await c('claim', { p_code: A.code, p_pin: pin === '000000' ? '111111' : '000000', ip: 8 })).j.errore);
+const B2 = (await c('claim', { p_code: A.code.toLowerCase(), p_pin: pin })).j; t('passaggio riuscito', B2.pid === B.pid && (await c('get', k(B2))).s === 200); t('la vecchia pagina si scollega', (await c('get', k(B))).s === 400);
+t('vale una volta sola', !!(await c('claim', { p_code: A.code, p_pin: pin })).j.errore);
+const p2 = (await c('move', k(C))).j.pin; await sql(`update festa_tokens set pin_at = now() - interval '11 minutes' where pin is not null`); t('scade dopo 10 minuti', !!(await c('claim', { p_code: A.code, p_pin: p2 })).j.errore);
+const p3 = (await c('move', k(C))).j.pin; for (let i = 0; i < 25; i++) await c('claim', { p_code: A.code, p_pin: 'x' + i, ip: 20 + i }); t('bloccato anche cambiando indirizzo', !!(await c('claim', { p_code: A.code, p_pin: p3, ip: 99 })).j.errore);
+await c('kick', { ...k(A), p_who: C.pid }); t('chi esce non riceve più avvisi', (await sql(`select 1 from festa_push where code=$1 and pid=$2`, [A.code, C.pid])).length === 0);
+await c('end', k(A)); t('chiudendo la lobby spariscono gli indirizzi', (await sql('select 1 from festa_push')).length === 0);
+console.log(`${ok} superate, ${ko} fallite`); await db.end();

@@ -95,10 +95,34 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { sv
 let blocco = null;
 async function sveglio() { try { if (S && (!blocco || blocco.released)) blocco = await navigator.wakeLock?.request('screen'); } catch { /* non supportato */ } }
 
-function esci() { io = null; S = null; locale = false; mem.set('io', null); vista = 'home'; foglio = null; aperte.clear(); viste = { b: false, i: false }; rollVisto = null; history.replaceState(null, '', location.pathname); disegna(); }
+function esci() { pin = null; io = null; S = null; locale = false; mem.set('io', null); vista = 'home'; foglio = null; aperte.clear(); viste = { b: false, i: false }; rollVisto = null; history.replaceState(null, '', location.pathname); disegna(); }
 
 let tv;
 function avvisa(t) { $('#avviso').innerHTML = `<div class="toast">${esc(t)}</div>`; clearTimeout(tv); tv = setTimeout(() => { $('#avviso').innerHTML = ''; }, 4200); }
+
+/* ---------- notifiche ---------- */
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const DAHOME = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
+const PUSH = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !DEMO;
+let chiave = null, pin = null, avvisiOn = mem.get('avvisi');
+const avvisi = () => PUSH && Notification.permission === 'granted' && avvisiOn === `${io?.code}-${io?.pid}`;
+if (PUSH) navigator.serviceWorker.register('sw.js').catch(() => {});
+async function iscrivi() {
+  const reg = await navigator.serviceWorker.ready, b = atob(chiave.replace(/-/g, '+').replace(/_/g, '/')), k = Uint8Array.from(b, c => c.charCodeAt(0));
+  let s = await reg.pushManager.getSubscription();
+  if (s && s.options?.applicationServerKey && btoa(String.fromCharCode(...new Uint8Array(s.options.applicationServerKey))) !== btoa(b)) { await s.unsubscribe(); s = null; }
+  s ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
+  const j = s.toJSON(); await rpc('sub', firma({ p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }));
+  avvisiOn = `${io.code}-${io.pid}`; mem.set('avvisi', avvisiOn);
+}
+const invitoAvvisi = () => locale || DEMO || avvisi() ? '' : '<button class="b c" data-f="avvisi">Attiva le notifiche</button>';
+function htmlAvvisi() {
+  const passi = l => `<ol class="passi">${l.map(x => `<li>${x}</li>`).join('')}</ol>`;
+  if (IOS && !DAHOME) return `<p>Su iPhone le notifiche funzionano solo dalla schermata Home.</p>${passi(['In Safari premi il tasto Condividi.', 'Scegli "Aggiungi alla schermata Home".', 'Apri Ultimo Giro dalla Home.', ...(io ? [`Premi "Sono già in una lobby da Safari" e scrivi <b>${esc(S?.code)}</b> e questo codice:`] : ['Crea la lobby o entra da lì.'])])}${io ? (pin ? `<p class="conto" style="font-size:52px">${pin}</p><p class="attesa">Vale 10 minuti. Dopo continui dall'app e questa pagina si scollega.</p>` : '<button class="b" data-f="pin">Mostra il codice</button>') : ''}`;
+  if (!PUSH) return '<p class="frase">Questo browser non supporta le notifiche.</p><p>Apri il link in Chrome su Android, oppure aggiungilo alla schermata Home su iPhone. Se lo hai aperto da Instagram o WhatsApp, scegli "Apri nel browser".</p>';
+  if (Notification.permission === 'denied') return '<p class="frase">Le notifiche sono bloccate.</p><p>Riattivale per questo sito nelle impostazioni del telefono, poi torna qui.</p>';
+  return `<p class="frase">Ti avvisiamo anche se stai usando un'altra app.</p><p>Quando esce una sfida, quando ti fregano, quando ti accusano e quando serve il tuo voto.</p><button class="b" data-f="attiva" ${chiave ? '' : 'disabled'}>Attiva</button>`;
+}
 
 /* ---------- suoni ---------- */
 let ac;
@@ -295,7 +319,7 @@ function htmlInf() {
     <h2 class="sez">Le missioni di tutti</h2><ul class="log">${(f.reveal || []).map(m => `<li>${tappo(G(m.p), esc)}<span>${miss(m.mid, m.t)} <b>${{ fatta: 'Riuscita.', sgamata: 'Sgamata.', on: 'Mai riuscita.' }[m.s]}</b></span></li>`).join('')}</ul>${comando() ? '<div class="col" style="margin-top:22px"><button class="b g" data-f="infset">Nuova partita</button></div>' : ''}`;
   } else {
     h = `<h1 style="font-size:36px">Le tue missioni</h1><p style="margin:8px 0 16px">Falle senza farti scoprire. Tocca una missione per leggerla.</p>
-    <div class="miss">${S.mine.map(m => aperte.has(m.id) ? `<article class="mis ap"><p class="frase">${miss(m.mid, m.t)}</p><button class="b" data-f="fatta" data-x="${m.id}">Ce l'ho fatta</button><div class="riga"><button class="b v" data-f="copri" data-x="${m.id}">Copri</button><button class="b v" data-f="cambia" data-x="${m.id}">${S.gratis ? 'Cambia gratis' : 'Cambia, bevo 2'}</button></div></article>`
+    ${avvisi() || DEMO ? '' : `<div style="margin-bottom:14px">${invitoAvvisi()}</div>`}<div class="miss">${S.mine.map(m => aperte.has(m.id) ? `<article class="mis ap"><p class="frase">${miss(m.mid, m.t)}</p><button class="b" data-f="fatta" data-x="${m.id}">Ce l'ho fatta</button><div class="riga"><button class="b v" data-f="copri" data-x="${m.id}">Copri</button><button class="b v" data-f="cambia" data-x="${m.id}">${S.gratis ? 'Cambia gratis' : 'Cambia, bevo 2'}</button></div></article>`
       : `<button class="mis chiusa" data-f="scopri" data-x="${m.id}">${tappo(G(m.t), esc)}<span><span class="grosso" style="font-size:21px">Bersaglio: ${nome(m.t)}</span><br>Tocca per leggere</span></button>`).join('')}</div>
     <div class="col" style="margin-top:16px"><button class="b g" data-f="sgama">Ti ho sgamato!</button>${comando() ? '<button class="b v" data-f="lancia">Fai partire un round per tutti</button>' : ''}</div>
     <h2 class="sez">Classifica</h2>${barre(classifica().map(([i, n]) => [i, n === 1 ? '1 punto' : `${n} punti`]))}
@@ -322,8 +346,9 @@ function htmlRound() {
   if (bozza.id !== q.id + '-' + q.ph) bozza = { id: q.id + '-' + q.ph, g: Math.round(S.players.length / 2) };
   const testa = `<div class="testa">${ICONE[{ punta: 'voto', quanti: 'giro', autore: 'verita', patto: 'scambio', riflessi: 'obbligo', giuria: 'regola' }[q.k]]}<h2>${TITOLI[q.k]}</h2></div>`;
   const fr = t => `<p class="frase">${t}</p>`; let c;
-  if (q.ex?.includes(io.pid)) c = fr('Gli altri stanno decidendo chi ha ragione.');
-  else if (S.done) c = fr('Risposta inviata.') + '<p class="attesa">Aspettiamo gli altri</p>';
+  const salto = comando() ? '<button class="testo" data-f="ferma">Non aspettare gli altri</button>' : '';
+  if (q.ex?.includes(io.pid)) c = fr(q.k === 'giuria' ? 'Gli altri stanno decidendo chi ha ragione.' : 'Questa la fa solo chi aveva il gioco aperto.') + salto;
+  else if (S.done) c = fr('Risposta inviata.') + '<p class="attesa">Aspettiamo gli altri</p>' + salto;
   else if (q.k === 'punta') c = fr(dom(q)) + '<p>Il voto è segreto. Il più votato beve un sorso per voto, massimo 4.</p>' + elenco('risp', S.players.filter(p => p.ph).map(p => p.id));
   else if (q.k === 'quanti') c = fr(dom(q)) + `<p>La risposta è anonima. Poi indovina quanti hanno detto sì: chi sbaglia di più beve 3.</p><div class="scelte"><button data-f="si" data-x="1" aria-pressed="${bozza.y === true}">Sì</button><button data-f="si" data-x="0" aria-pressed="${bozza.y === false}">No</button></div>
     <div class="riga" style="align-items:center"><button class="b v" data-f="g" data-x="-1" aria-label="Meno">−</button><span class="conto" style="font-size:56px">${bozza.g}</span><button class="b v" data-f="g" data-x="1" aria-label="Più">+</button></div><button class="b" data-f="quantiok" ${bozza.y == null ? 'disabled' : ''}>Conferma</button>`;
@@ -334,7 +359,7 @@ function htmlRound() {
   else if (q.k === 'riflessi') return `<div class="velo"><div class="scontrino">${testa}<p>Tocca appena diventa verde. L'ultimo beve 3. Chi tocca prima beve 3.</p><button class="riflesso ${rif?.via ? 'via' : ''}" data-r="1">${rif?.via ? 'Tocca!' : 'Aspetta…'}</button></div></div>`;
   return `<div class="velo"><div class="scontrino">${testa}<div class="tempo"><i></i></div>${c}</div></div>`;
 }
-setInterval(() => { const e = $('.tempo i'), q = S?.inf?.round; if (e && q) e.style.width = `${Math.max(0, Math.min(100, (q.end - ora()) / (q.k === 'giuria' || q.ph === 2 ? 45 : q.k === 'autore' ? 100 : 60) * 100))}%`; }, 250);
+setInterval(() => { const e = $('.tempo i'), q = S?.inf?.round; if (e && q) e.style.width = `${Math.max(0, Math.min(100, (q.end - ora()) / (q.dur || 180) * 100))}%`; }, 250);
 function esito(q) {
   const r = q.res || {}, N = l => l.map(i => `<b>${nome(i)}</b>`).join(', '), bev = (l, n) => l.length === 1 ? `${N(l)} beve ${sorsi(n)}.` : `${N(l)} bevono ${sorsi(n)} a testa.`;
   if (q.k === 'punta') { const a = Object.entries(r.n || {}).sort((x, y) => y[1] - x[1]); if (!a.length) return '<p class="frase">Nessuno ha votato. Un sorso a testa.</p>';
@@ -381,6 +406,7 @@ function sopra() {
     <div class="scelte">${TIPI().map(k => `<button data-f="tipo" data-x="${k}" aria-pressed="${tipo === k}">${ICONE[k] || ICONE.buttafuori}${nomeTipo(k)}</button>`).join('')}</div>
     <textarea id="testoc" rows="3" maxlength="160" aria-label="Testo" placeholder="${esc(ESEMPI[tipo])}"></textarea><button class="b" data-f="salvacarta">Aggiungi</button>
     ${mie.length ? `<ul class="mie">${mie.map(c => `<li><span><b>${nomeTipo(c.k)}.</b> ${esc(c.t)}</span><button data-f="toglicarta" data-x="${locale ? c.i : c.id}" aria-label="Togli questa">×</button></li>`).join('')}</ul>` : ''}<button class="b v" data-f="chiudi">${mie.length ? 'Ho finito' : 'Per ora no'}</button>`); }
+  if (foglio.t === 'avvisi') return v(`<div class="testa"><h2>Notifiche</h2></div>${htmlAvvisi()}${chi}`);
   if (foglio.t === 'aggiungi') return v(`<label>Nome di chi gioca senza telefono<input id="nuovo" maxlength="14" autocomplete="off"></label><button class="b" data-f="aggiungi">Aggiungi</button>${chi}`);
   return '';
 }
@@ -397,8 +423,9 @@ function htmlHome() {
   const v = vista === 'home' && cod ? 'entra' : vista;
   const sotto = v === 'crea' ? `<form class="col" data-s="crea"><label>Come ti chiami?<input id="nome" maxlength="14" autocomplete="off" value="${nm}"></label><button class="b g">Crea la lobby</button><button type="button" class="testo" data-f="home">Indietro</button></form>`
     : v === 'entra' ? `<form class="col" data-s="entra"><label>Codice della lobby<input id="cod" class="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${cod}"></label><label>Come ti chiami?<input id="nome" maxlength="14" autocomplete="off" value="${nm}"></label><button class="b g">Entra</button><button type="button" class="testo" data-f="home">Indietro</button></form>`
+    : v === 'passa' ? `<form class="col" data-s="passa"><label>Codice della lobby<input id="cod" class="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Codice di 6 cifre<input id="pin6" class="cod" maxlength="6" inputmode="numeric" autocomplete="off"></label><button class="b g">Continua qui</button><button type="button" class="testo" data-f="home">Indietro</button></form>`
     : v === 'locale' ? `<form class="col" data-s="locale"><label>Chi gioca? Un nome alla volta<input id="nuovoloc" maxlength="14" autocomplete="off"></label><button class="b c">Aggiungi</button>${loc.length ? `<ul class="gente">${loc.map((n, i) => `<li>${tappo({ n, c: i }, esc)}<span>${esc(n)}</span><button type="button" data-f="togliloc" data-x="${i}" aria-label="Togli ${esc(n)}">×</button></li>`).join('')}</ul>` : ''}<button type="button" class="b g" data-f="vialoc" ${loc.length < 2 ? 'disabled' : ''}>Al tabellone</button><button type="button" class="testo" data-f="home">Indietro</button></form>`
-    : `<div class="col">${DEMO ? '' : '<button class="b g" data-f="p" data-x="crea">Crea una lobby</button><button class="b c" data-f="p" data-x="entra">Entra con un codice</button>'}<button class="b ${DEMO ? 'g' : 'v'}" data-f="p" data-x="locale">Gioca con un telefono solo</button></div>`;
+    : `<div class="col">${DEMO ? '' : '<button class="b g" data-f="p" data-x="crea">Crea una lobby</button><button class="b c" data-f="p" data-x="entra">Entra con un codice</button>'}<button class="b ${DEMO ? 'g' : 'v'}" data-f="p" data-x="locale">Gioca con un telefono solo</button>${IOS && DAHOME ? '<button class="testo" data-f="p" data-x="passa">Sono già in una lobby da Safari</button>' : IOS && !DEMO ? '<button class="testo" data-f="avvisi">Su iPhone, per le notifiche fai così</button>' : ''}</div>`;
   return `<div class="home"><div class="poster">${BICCHIERE}</div><div class="wrap"><h1>Ultimo Giro</h1><p style="margin:10px 0 18px">${v === 'home' ? 'Un tabellone per tutti e missioni segrete su ogni telefono.' : ''}</p>${sotto}</div></div>`;
 }
 let loc = mem.get('nomi') || [];
@@ -410,7 +437,7 @@ function htmlLobby() {
   ${c && !locale ? '<button class="testo" data-f="nuovo" style="justify-self:start;padding-left:0">Aggiungi qualcuno senza telefono</button>' : ''}
   ${c && !locale ? `<button class="b v" data-f="porta" data-x="${S.aperta ? 0 : 1}">${S.aperta ? 'Ci siamo tutti: chiudi l\'ingresso' : 'Ingresso chiuso: riapri'}</button>` : ''}
   <section class="gioco"><h2>Il tabellone</h2><p>Si tira il dado. Ogni casella è una sfida, vince chi arriva per primo al kebab.</p>${b ? '<button class="b" data-f="vai" data-x="tab">Vai al tabellone</button>' : ''}${c ? `<button class="b ${b ? 'v' : ''}" data-f="tabset" ${S.players.length < 2 ? 'disabled' : ''}>${b ? 'Ricomincia da capo' : S.players.length < 2 ? 'Servono almeno 2 persone' : 'Inizia'}</button>` : b ? '' : '<p><b>Lo fa partire chi ha il comando.</b></p>'}</section>
-  <button class="b c" data-f="carta">Aggiungi le vostre domande${S.carte?.length ? ` (${S.carte.length})` : ''}</button>
+  ${invitoAvvisi()}<button class="b c" data-f="carta">Aggiungi le vostre domande${S.carte?.length ? ` (${S.carte.length})` : ''}</button>
   ${locale ? '' : `<section class="gioco inf"><h2>Colpo Basso</h2><p>Ognuno ha tre missioni segrete contro gli altri. Si può giocare insieme al tabellone.</p>${f ? '<button class="b c" data-f="vai" data-x="inf">Vai alle missioni</button>' : ''}${c && f?.st !== 'on' ? `<button class="b g" data-f="infset" ${tel < 3 ? 'disabled' : ''}>${tel < 3 ? 'Servono almeno 3 telefoni' : f ? 'Nuova partita' : 'Inizia'}</button>` : f || c ? '' : '<p><b>La fa partire chi ha il comando.</b></p>'}</section>`}
   <div class="riga">${!c ? '<button class="testo" data-f="comando">Prendi il comando</button>' : ''}${c && !locale ? '<button class="testo" data-f="finelobby">Chiudi la lobby</button>' : ''}<button class="testo" data-f="via">${locale ? 'Torna all\'inizio' : 'Esci dalla lobby'}</button></div></div></div>`;
 }
@@ -468,6 +495,10 @@ const F = {
   apri(x) { const b = copia(), i = Math.floor(Math.random() * PACCHI.length); Object.assign(b.card, { o: x, i }); muovi(b, x, PACCHI[i][1]); return salva(b); },
   accendi,
   async invita() { const d = { title: 'Ultimo Giro', text: `Entra nella lobby ${S.code}`, url: link() }; try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(d.url); avvisa('Link copiato'); } } catch (e) { if (e.name !== 'AbortError') avvisa(`Il codice è ${S.code}`); } },
+  async avvisi() { foglio = { t: 'avvisi' }; disegna(); if (PUSH && !chiave && !(IOS && !DAHOME) && Notification.permission !== 'denied') { try { chiave = await rpc('pushkey'); } catch { /* resta spento */ } if (!chiave) avvisa('Le notifiche non sono disponibili adesso. Riprova.'); disegna(); } },
+  async attiva() { try { if (await Notification.requestPermission() !== 'granted') return disegna(); await iscrivi(); foglio = null; disegna(); avvisa('Notifiche attive'); } catch (e) { avvisa(e.regola ? e.message : 'Non sono riuscito ad attivarle. Riprova.'); } },
+  async pin() { try { pin = (await rpc('move', firma())).pin; disegna(); } catch (e) { avvisa(e.message); } },
+  ferma() { const q = S.inf.round; return chiama('stop', { p_rid: q.id, p_ph: q.ph }); },
   carta() { foglio = { t: 'carta' }; disegna(); }, tipo(x) { const t = $('#testoc').value; tipo = x; disegna(); $('#testoc').value = t; }, porta: x => chiama('door', { p_open: x === '1' }),
   async salvacarta() { const t = $('#testoc').value.trim(); if (!t) return avvisa('Scrivi qualcosa prima di aggiungere');
     if (locale) { S.carte = [...S.carte, { id: Date.now(), p: 'p0', k: tipo, t }].slice(-60); mem.set('carte', S.carte); S.v++; } else if (!await chiama('card', { p_k: tipo, p_t: t })) return;
@@ -478,7 +509,7 @@ const F = {
   async caccia(x, e) { if (!e.dataset.ok) return conferma(`Togliere ${nome(x)} dalla lobby?`, 'Togli', 'caccia', x); foglio = null; await chiama('kick', { p_who: x }); disegna(); },
   comando(_, e) { if (!e.dataset.ok) return conferma('Prendi il comando se chi ha creato la lobby non può più usare il telefono. Potrai avviare e chiudere le partite.', 'Prendi il comando', 'comando'); foglio = null; return chiama('host'); },
   async via(_, e) { if (locale) return esci(); if (!e.dataset.ok) return conferma('Esci dalla lobby? Perdi i tuoi punti e le tue missioni.', 'Esci', 'via'); try { await rpc('kick', firma({ p_who: io.pid })); } catch { /* esce lo stesso */ } esci(); },
-  async iniziainf() { const d = MISSIONI.map((m, i) => [m[0], i]).filter(m => m[0] <= livello.inf && (livello.inf < 3 || m[0] > 1) && (livello.inf !== 2 || m[0] > 1 || m[1] % 2)).map(m => m[1]); for (const c of S.carte || []) if (c.k === 'missione') d.push(1000 + c.id, 1000 + c.id, 1000 + c.id); if (await chiama('inf_start', { p_lvl: livello.inf, p_every: ogni, p_deck: d })) { foglio = null; aperte.clear(); vista = 'inf'; disegna(); } },
+  async iniziainf() { const d = MISSIONI.map((m, i) => [m[0], i]).filter(m => m[0] <= livello.inf && (livello.inf < 3 || m[0] > 1) && (livello.inf !== 2 || m[0] > 1 || m[1] % 2)).map(m => m[1]); const pool = {}; for (const [k, a] of Object.entries(ROUND)) pool[k] = a.map((x, i) => [x, i]).filter(([x]) => x[0] <= livello.inf && (livello.inf < 3 || x[0] > 1 || !x[1])).map(x => x[1]); for (const c of S.carte || []) if (c.k === 'missione') d.push(1000 + c.id, 1000 + c.id, 1000 + c.id); if (await chiama('inf_start', { p_lvl: livello.inf, p_every: ogni, p_deck: d, p_pool: pool })) { foglio = null; aperte.clear(); vista = 'inf'; disegna(); } },
   scopri(x) { aperte.add(+x); disegna(); }, copri(x) { aperte.delete(+x); disegna(); },
   fatta(x, e) { if (!e.dataset.ok) return conferma('Missione riuscita? Il bersaglio può contestarla e far votare gli altri.', 'Sì, riuscita', 'fatta', x); foglio = null; aperte.clear(); return chiama('mission', { p_id: +x, p_what: 'fatta' }); },
   cambia(x, e) { if (!e.dataset.ok) return conferma(S.gratis ? 'Il primo cambio è gratis. Dal secondo costa 2 sorsi.' : 'Bevi 2 sorsi e ricevi un\'altra missione.', S.gratis ? 'Cambia' : 'Bevo e cambio', 'cambia', x); foglio = null; aperte.clear(); return chiama('mission', { p_id: +x, p_what: 'cambio' }); },
@@ -504,6 +535,7 @@ document.addEventListener('pointerdown', ev => {
 document.addEventListener('submit', async ev => {
   ev.preventDefault(); const t = ev.target.dataset.s;
   if (t === 'locale') { const n = $('#nuovoloc').value.trim(); $('#nuovoloc').value = ''; if (!n) return; if (loc.length >= 20) return avvisa('Massimo 20 persone'); if (loc.some(x => x.toLowerCase() === n.toLowerCase())) return avvisa(`C'è già ${n}`); loc.push(n); mem.set('nomi', loc); disegna(); $('#nuovoloc').focus(); return; }
+  if (t === 'passa') { if (occupato) return; occupato = true; try { const e0 = await rpc('claim', { p_code: $('#cod').value, p_pin: $('#pin6').value }); if (e0.errore) return avvisa(e0.errore); io = e0; mem.set('io', io); S = null; vista = 'lobby'; ricevi(await rpc('get', firma({ p_v: 0 }))); foglio = { t: 'avvisi' }; F.avvisi(); } catch (e) { avvisa(e.message); } finally { occupato = false; } return; }
   const n = $('#nome').value.trim(); if (!n) return avvisa('Scrivi il tuo nome'); mem.set('nome', n);
   if (occupato) return; occupato = true;
   try { const e0 = await rpc(t === 'crea' ? 'create' : 'join', t === 'crea' ? { p_name: n } : { p_code: $('#cod').value, p_name: n }); if (e0.errore) return avvisa(e0.errore); io = e0; mem.set('io', io); S = null; vista = 'lobby'; foglio = t === 'crea' ? { t: 'carta' } : null; ricevi(await rpc('get', firma({ p_v: 0 }))); history.replaceState(null, '', location.pathname); }

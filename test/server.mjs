@@ -1,8 +1,8 @@
 // Serve il sito e gira le chiamate /rest/v1/rpc/* al Postgres locale, come utente anon.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import pg from 'pg';
 const pool = new pg.Pool({ host: '/tmp', port: 5544, user: 'anon', database: 'festa', max: 8 });
-const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2' };
-const types = { p_v: 'int', p_bv: 'int', p_board: 'jsonb', p_lvl: 'int', p_every: 'int', p_deck: 'int[]', p_id: 'bigint', p_acc: 'int', p_mission: 'bigint', p_i: 'int', p_open: 'boolean', p_ev: 'int', p_rid: 'int', p_ph: 'int', p_val: 'jsonb' };
+const T = { webmanifest: 'application/manifest+json', png: 'image/png', html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2' };
+const types = { p_v: 'int', p_bv: 'int', p_board: 'jsonb', p_lvl: 'int', p_every: 'int', p_deck: 'int[]', p_id: 'bigint', p_acc: 'int', p_mission: 'bigint', p_i: 'int', p_open: 'boolean', p_ev: 'int', p_rid: 'int', p_ph: 'int', p_pool: 'jsonb', p_val: 'jsonb' };
 http.createServer(async (q, r) => {
   const u = new URL(q.url, 'http://x');
   if (u.pathname.startsWith('/rest/v1/rpc/')) {
