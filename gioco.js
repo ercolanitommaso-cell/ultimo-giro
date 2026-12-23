@@ -299,7 +299,7 @@ function htmlInf() {
       : `<button class="mis chiusa" data-f="scopri" data-x="${m.id}">${tappo(G(m.t), esc)}<span><span class="grosso" style="font-size:21px">Bersaglio: ${nome(m.t)}</span><br>Tocca per leggere</span></button>`).join('')}</div>
     <div class="col" style="margin-top:16px"><button class="b g" data-f="sgama">Ti ho sgamato!</button>${comando() ? '<button class="b v" data-f="lancia">Fai partire un round per tutti</button>' : ''}</div>
     <h2 class="sez">Classifica</h2>${barre(classifica().map(([i, n]) => [i, n === 1 ? '1 punto' : `${n} punti`]))}
-    <h2 class="sez">Ultimi colpi bassi</h2>${f.log.length ? `<ul class="log">${f.log.slice(0, 12).map(e => `<li>${tappo(G(e.by), esc)}<span>${voceLog(e)}</span></li>`).join('')}</ul>` : '<p>Ancora nessuna. Il primo che colpisce prende 2 punti.</p>'}
+    <h2 class="sez">Ultimi colpi bassi</h2>${f.log.length ? `<ul class="log">${f.log.slice(0, 12).map(e => `<li>${tappo(G(e.by), esc)}<span>${voceLog(e)}</span></li>`).join('')}</ul>` : '<p>Ancora nessuno. Il primo che colpisce prende 2 punti.</p>'}
     ${comando() ? '<button class="testo" data-f="fineinf" style="margin-top:18px;padding-left:0">Chiudi la partita e svela tutto</button>' : ''}`;
   }
   return `<div class="inf-p"><div class="wrap">${h}</div></div><div class="banco" style="border-radius:0;padding-top:0"><div>${schede('inf')}</div></div>`;
