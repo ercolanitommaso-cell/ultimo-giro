@@ -309,12 +309,33 @@ create function public.festa_card(p_code text, p_pid text, p_token text, p_k tex
 language plpgsql security definer set search_path = '' as $$
 declare r public.festa_rooms := public.festa__in(p_code, p_pid, p_token); t text := public.festa__clean(p_t, 160);
 begin
-  if p_k is null or p_k not in ('voto', 'obbligo', 'verita', 'giro', 'regola', 'bevi') then raise exception 'Tipo di carta sconosciuto'; end if;
+  if p_k is null or p_k not in ('voto', 'obbligo', 'verita', 'giro', 'regola', 'bevi', 'missione') then raise exception 'Tipo di carta sconosciuto'; end if;
   if t = '' then raise exception 'Scrivi la carta'; end if;
   if jsonb_array_length(r.carte) >= 60 or (select count(*) from jsonb_array_elements(r.carte) c where c->>'p' = p_pid) >= 10 then
     raise exception 'Hai raggiunto il massimo: 10 carte a testa, 60 in tutto'; end if;
-  r.carte := r.carte || jsonb_build_object('p', p_pid, 'k', p_k, 't', t);
+  r.seq := r.seq + 1;
+  r.carte := r.carte || jsonb_build_object('id', r.seq, 'p', p_pid, 'k', p_k, 't', t);
   perform public.festa__save(r); return public.festa_get(p_code, p_pid, p_token);
+end $$;
+
+-- Toglie una carta: la propria, o qualsiasi se si ha il comando.
+create function public.festa_uncard(p_code text, p_pid text, p_token text, p_id bigint) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r public.festa_rooms := public.festa__in(p_code, p_pid, p_token);
+begin
+  select coalesce(jsonb_agg(c order by o), '[]') into r.carte from jsonb_array_elements(r.carte) with ordinality t(c, o)
+    where not ((c->>'id')::bigint = p_id and (c->>'p' = p_pid or r.host = p_pid));
+  perform public.festa__save(r); return public.festa_get(p_code, p_pid, p_token);
+end $$;
+
+-- Chiude la lobby e cancella tutto: giocatori, partite, missioni, risposte e carte.
+create function public.festa_end(p_code text, p_pid text, p_token text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r public.festa_rooms := public.festa__in(p_code, p_pid, p_token);
+begin
+  if r.host <> p_pid then raise exception 'Può farlo solo chi ha creato la lobby'; end if;
+  delete from public.festa_rooms where code = r.code;
+  return '{}';
 end $$;
 
 -- Se il telefono di chi ha creato la lobby muore, un altro prende il comando.

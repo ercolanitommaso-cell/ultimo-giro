@@ -84,7 +84,7 @@ async function ciclo() {
         muto = 0; if (io === era) { ricevi(n); forseRound(); }
       } catch (e) {
         if (io !== era) { /* uscito nel frattempo */ }
-        else if (e.regola) { esci(); avvisa(e.message); }
+        else if (e.regola) { esci(); avvisa('La lobby è stata chiusa o ti hanno tolto'); }
         else if (++muto === 4) avvisa('Connessione persa. Riprovo da solo.');
       }
     }
@@ -255,31 +255,31 @@ function htmlCarta() {
   const fr = t => `<p class="frase ${t.length > 110 ? 'lunga' : ''}">${t}</p>`, paga = t => `<p class="paga">${t}</p>`;
   if (c.k === 'duello') { corpo = fr(testo(c)) + paga(`Chi perde beve ${sorsi(c.n)} e torna indietro di 2.`);
     tasti = `<p><b>Chi ha perso?</b></p>` + elenco('perde', [c.a, c.b]) + salta; }
-  else if (c.k === 'voto') { corpo = fr(testo(c)) + paga('Contate fino a tre e puntate il dito. Un sorso per ogni dito addosso, massimo 4.'); tasti = ok() + salta; }
-  else if (c.k === 'regola') { corpo = fr(testo(c)) + paga('Resta finché non ne escono altre tre. Chi se la scorda paga.'); tasti = '<button class="b" data-f="regolaok">Vale da adesso</button>' + salta; }
-  else if (c.k === 'virus') { corpo = fr(testo(c)) + paga(`${A} se lo tiene per due turni.`); tasti = '<button class="b" data-f="virusok">Contagia</button>' + salta; }
-  else if (c.k === 'obbligo' || c.k === 'verita') { corpo = `<p><b>${c.k === 'obbligo' ? 'Tocca a' : 'Risponde'} ${A}</b></p>` + fr(testo(c)) + paga('Se hai coraggio vai avanti di 1. Se ti tiri indietro bevi 3.');
-    tasti = `<button class="b" data-f="coraggio">${c.k === 'obbligo' ? 'L\'ha fatto' : 'Ha risposto'}</button><button class="b v" data-f="avanti">Se la fa sotto: beve 3</button>`; }
+  else if (c.k === 'voto') { corpo = fr(testo(c)) + paga('Al tre puntate tutti il dito. Un sorso per ogni dito, massimo 4.'); tasti = ok() + salta; }
+  else if (c.k === 'regola') { corpo = fr(testo(c)) + paga('Vale finché non escono altre tre regole.'); tasti = '<button class="b" data-f="regolaok">Vale da adesso</button>' + salta; }
+  else if (c.k === 'virus') { corpo = fr(testo(c)) + paga(`Dura due turni di ${A}.`); tasti = '<button class="b" data-f="virusok">Contagia</button>' + salta; }
+  else if (c.k === 'obbligo' || c.k === 'verita') { corpo = `<p><b>${c.k === 'obbligo' ? 'Tocca a' : 'Risponde'} ${A}</b></p>` + fr(testo(c)) + paga('Se lo fai vai avanti di 1. Se no bevi 3.');
+    tasti = `<button class="b" data-f="coraggio">${c.k === 'obbligo' ? 'L\'ha fatto' : 'Ha risposto'}</button><button class="b v" data-f="avanti">Non lo fa: beve 3</button>`; }
   else if (c.k === 'bomba') {
     if (conto?.st === 'on') { cl = 'miccia batte'; return `<div class="velo"><div class="scontrino ${cl}"><div class="testa">${ICONE.bomba}<h2>Passa!</h2></div>${fr(testo(c))}<div class="conto">${ICONE.bomba}</div></div></div>`; }
-    if (conto?.st === 'bum') { cl = 'miccia'; corpo = '<p class="conto" style="font-size:72px">Boom</p>' + fr('Chi ce l\'ha in mano beve 4. Senza discutere.'); tasti = '<button class="b c" data-f="avanti">Bevuto, avanti</button>'; }
-    else { corpo = fr(testo(c)) + paga('Inizia ' + A + '. Quando scoppia, chi ha il telefono in mano si beve 4 sorsi.'); tasti = '<button class="b" data-f="accendi">Accendi la miccia</button>' + salta; } }
+    if (conto?.st === 'bum') { cl = 'miccia'; corpo = '<p class="conto" style="font-size:72px">Boom</p>' + fr('Chi ha il telefono in mano beve 4 sorsi.'); tasti = '<button class="b c" data-f="avanti">Bevuto, avanti</button>'; }
+    else { corpo = fr(testo(c)) + paga('Inizia ' + A + '. Quando scoppia, chi ha il telefono in mano beve 4 sorsi.'); tasti = '<button class="b" data-f="accendi">Accendi la miccia</button>' + salta; } }
   else if (c.k === 'pacco') {
-    if (!c.o) { corpo = fr(`C'è un pacco per <b>${A}</b>. Magari è un regalo, magari una fregatura. Lo apri o lo ammolli a qualcuno?`); tasti = `<button class="b" data-f="apri" data-x="${c.a}">Lo apre ${A}</button><p><b>Oppure lo ammolla a</b></p>` + elenco('apri', altri); }
+    if (!c.o) { corpo = fr(`C'è un pacco per <b>${A}</b>. Può essere buono o cattivo. Lo apri o lo dai a qualcuno?`); tasti = `<button class="b" data-f="apri" data-x="${c.a}">Lo apre ${A}</button><p><b>Oppure lo dà a</b></p>` + elenco('apri', altri); }
     else { corpo = `<p><b>Apre ${nome(c.o)}</b></p>` + fr(esc(PACCHI[c.i][0])); tasti = ok(); } }
   else if (c.k === 'bevi') { corpo = fr(testo(c)); tasti = ok('Bevuto, avanti') + salta; }
   else if (c.k === 'giro') { corpo = fr(testo(c)) + paga(`Inizia ${A}.`); tasti = ok() + salta; }
-  else if (c.k === 'bar') { corpo = fr(`<b>${A}</b> al bancone: scegli chi beve con te. Uno shot, o 3 sorsi di quello che c'è.`); tasti = elenco('avanti', altri) + salta; }
-  else if (c.k === 'taxi') { corpo = fr(`<b>${A}</b> ha trovato un passaggio e va avanti di 3. L'ultimo in classifica beve 2, dal nervoso.`); tasti = '<button class="b" data-f="sposta" data-x="3">Sali</button>'; }
-  else if (c.k === 'giacca') { corpo = fr(`<b>${A}</b> ha perso la giacca. Di nuovo. Indietro di 3 e 2 sorsi.`); tasti = '<button class="b" data-f="sposta" data-x="-3">Torna a cercarla</button>'; }
-  else if (c.k === 'buttafuori') { corpo = fr(`Il buttafuori ha guardato <b>${A}</b> e ha detto no. Bevi 2 e torni in fila, alla casella 9.`); tasti = '<button class="b" data-f="fuori">Torna in fila</button>'; }
-  else if (c.k === 'scambio') { corpo = fr(`<b>${A}</b> si frega il posto di qualcuno. Chi se lo fa fregare beve 2.`); tasti = elenco('scambia', altri) + '<button class="testo" data-f="avanti">Resta dov\'è</button>'; }
+  else if (c.k === 'bar') { corpo = fr(`<b>${A}</b> sceglie con chi bere uno shot, o 3 sorsi.`); tasti = elenco('avanti', altri) + salta; }
+  else if (c.k === 'taxi') { corpo = fr(`<b>${A}</b> trova un passaggio: avanti di 3. L'ultimo in classifica beve 2.`); tasti = '<button class="b" data-f="sposta" data-x="3">Sali</button>'; }
+  else if (c.k === 'giacca') { corpo = fr(`<b>${A}</b> ha perso la giacca: indietro di 3 e beve 2.`); tasti = '<button class="b" data-f="sposta" data-x="-3">Torna a cercarla</button>'; }
+  else if (c.k === 'buttafuori') { corpo = fr(`Il buttafuori caccia <b>${A}</b>: beve 2 e torna alla casella 9.`); tasti = '<button class="b" data-f="fuori">Torna in fila</button>'; }
+  else if (c.k === 'scambio') { corpo = fr(`<b>${A}</b> scambia il posto con chi vuole. L'altro beve 2.`); tasti = elenco('scambia', altri) + '<button class="testo" data-f="avanti">Resta dov\'è</button>'; }
   if (!posso) tasti = `<p class="attesa">Decide ${A}</p>`;
   return `<div class="velo"><div class="scontrino ${cl}">${testa}${corpo}${tasti}</div></div>`;
 }
 
 /* ---------- missioni ---------- */
-const miss = (mid, t) => { const m = MISSIONI[mid]; return m ? esc(m[1]).replace(/\{T\}/g, `<b>${nome(t)}</b>`) : ''; };
+const miss = (mid, t) => { if (mid >= 1000) { const c = (S.carte || []).find(x => x.id === mid - 1000); return `Con <b>${nome(t)}</b>: ${c ? esc(c.t) : 'missione tolta, cambiala'}`; } const m = MISSIONI[mid]; return m ? esc(m[1]).replace(/\{T\}/g, `<b>${nome(t)}</b>`) : ''; };
 function voceLog(e) {
   const b = nome(e.by), w = nome(e.who);
   return { fatta: `<b>${b}</b> ha fregato <b>${w}</b>: ${miss(e.mid, e.who)}`, sgamata: `<b>${b}</b> ha sgamato <b>${w}</b>, che beve 3`, innocente: `<b>${b}</b> ha accusato <b>${w}</b> per niente e beve 2`, cambio: `<b>${b}</b> ha cambiato missione${e.gr ? '' : ' e beve 2'}` }[e.t] || '';
@@ -291,15 +291,15 @@ function htmlInf() {
   let h;
   if (fine) {
     const cl = classifica(), pt = n => n === 1 ? '1 punto' : `${n} punti`, max = cl[0]?.[1], v = cl.filter(x => x[1] === max);
-    h = `<h1 style="font-size:40px">${v.length > 1 ? 'Pari tra carogne' : `${nome(v[0][0])} è la carogna della serata`}</h1><p style="margin:12px 0 18px">${v.length > 1 ? 'Chi è in testa distribuisce' : 'Distribuisce'} 5 sorsi come vuole.</p>${barre(cl.map(([i, n]) => [i, pt(n)]))}
-    <h2 class="sez">Che cosa tramavano</h2><ul class="log">${(f.reveal || []).map(m => `<li>${tappo(G(m.p), esc)}<span>${miss(m.mid, m.t)} <b>${{ fatta: 'Riuscita.', sgamata: 'Sgamata.', on: 'Mai riuscita.' }[m.s]}</b></span></li>`).join('')}</ul>${comando() ? '<div class="col" style="margin-top:22px"><button class="b g" data-f="infset">Nuova partita</button></div>' : ''}`;
+    h = `<h1 style="font-size:40px">${v.length > 1 ? 'Pareggio' : `${nome(v[0][0])} vince la serata`}</h1><p style="margin:12px 0 18px">${v.length > 1 ? 'Chi è in testa distribuisce' : 'Distribuisce'} 5 sorsi come vuole.</p>${barre(cl.map(([i, n]) => [i, pt(n)]))}
+    <h2 class="sez">Le missioni di tutti</h2><ul class="log">${(f.reveal || []).map(m => `<li>${tappo(G(m.p), esc)}<span>${miss(m.mid, m.t)} <b>${{ fatta: 'Riuscita.', sgamata: 'Sgamata.', on: 'Mai riuscita.' }[m.s]}</b></span></li>`).join('')}</ul>${comando() ? '<div class="col" style="margin-top:22px"><button class="b g" data-f="infset">Nuova partita</button></div>' : ''}`;
   } else {
-    h = `<h1 style="font-size:36px">Le tue missioni</h1><p style="margin:8px 0 16px">Fregali senza farti beccare. Tocca per leggere, ma occhio a chi sbircia.</p>
+    h = `<h1 style="font-size:36px">Le tue missioni</h1><p style="margin:8px 0 16px">Falle senza farti scoprire. Tocca una missione per leggerla.</p>
     <div class="miss">${S.mine.map(m => aperte.has(m.id) ? `<article class="mis ap"><p class="frase">${miss(m.mid, m.t)}</p><button class="b" data-f="fatta" data-x="${m.id}">Ce l'ho fatta</button><div class="riga"><button class="b v" data-f="copri" data-x="${m.id}">Copri</button><button class="b v" data-f="cambia" data-x="${m.id}">${S.gratis ? 'Cambia gratis' : 'Cambia, bevo 2'}</button></div></article>`
       : `<button class="mis chiusa" data-f="scopri" data-x="${m.id}">${tappo(G(m.t), esc)}<span><span class="grosso" style="font-size:21px">Bersaglio: ${nome(m.t)}</span><br>Tocca per leggere</span></button>`).join('')}</div>
     <div class="col" style="margin-top:16px"><button class="b g" data-f="sgama">Ti ho sgamato!</button>${comando() ? '<button class="b v" data-f="lancia">Fai partire un round per tutti</button>' : ''}</div>
     <h2 class="sez">Classifica</h2>${barre(classifica().map(([i, n]) => [i, n === 1 ? '1 punto' : `${n} punti`]))}
-    <h2 class="sez">Ultimi colpi bassi</h2>${f.log.length ? `<ul class="log">${f.log.slice(0, 12).map(e => `<li>${tappo(G(e.by), esc)}<span>${voceLog(e)}</span></li>`).join('')}</ul>` : '<p>Ancora niente. Siete troppo buoni, o troppo bravi.</p>'}
+    <h2 class="sez">Ultimi colpi bassi</h2>${f.log.length ? `<ul class="log">${f.log.slice(0, 12).map(e => `<li>${tappo(G(e.by), esc)}<span>${voceLog(e)}</span></li>`).join('')}</ul>` : '<p>Ancora niente.</p>'}
     ${comando() ? '<button class="testo" data-f="fineinf" style="margin-top:18px;padding-left:0">Chiudi la partita e svela tutto</button>' : ''}`;
   }
   return `<div class="inf-p"><div class="wrap">${h}</div></div><div class="banco" style="border-radius:0;padding-top:0"><div>${schede('inf')}</div></div>`;
@@ -324,29 +324,29 @@ function htmlRound() {
   const fr = t => `<p class="frase">${t}</p>`; let c;
   if (q.ex?.includes(io.pid)) c = fr('Gli altri stanno decidendo chi ha ragione.');
   else if (S.done) c = fr('Risposta inviata.') + '<p class="attesa">Aspettiamo gli altri</p>';
-  else if (q.k === 'punta') c = fr(dom(q)) + '<p>Voto segreto, quindi siate cattivi. Il più votato beve un sorso per voto, massimo 4.</p>' + elenco('risp', S.players.filter(p => p.ph).map(p => p.id));
-  else if (q.k === 'quanti') c = fr(dom(q)) + `<p>Nessuno saprà cosa rispondi, quindi niente balle. Poi indovina quanti hanno detto sì: chi sbaglia di più beve 3.</p><div class="scelte"><button data-f="si" data-x="1" aria-pressed="${bozza.y === true}">Sì</button><button data-f="si" data-x="0" aria-pressed="${bozza.y === false}">No</button></div>
+  else if (q.k === 'punta') c = fr(dom(q)) + '<p>Il voto è segreto. Il più votato beve un sorso per voto, massimo 4.</p>' + elenco('risp', S.players.filter(p => p.ph).map(p => p.id));
+  else if (q.k === 'quanti') c = fr(dom(q)) + `<p>La risposta è anonima. Poi indovina quanti hanno detto sì: chi sbaglia di più beve 3.</p><div class="scelte"><button data-f="si" data-x="1" aria-pressed="${bozza.y === true}">Sì</button><button data-f="si" data-x="0" aria-pressed="${bozza.y === false}">No</button></div>
     <div class="riga" style="align-items:center"><button class="b v" data-f="g" data-x="-1" aria-label="Meno">−</button><span class="conto" style="font-size:56px">${bozza.g}</span><button class="b v" data-f="g" data-x="1" aria-label="Più">+</button></div><button class="b" data-f="quantiok" ${bozza.y == null ? 'disabled' : ''}>Conferma</button>`;
-  else if (q.k === 'patto') c = fr('Se fate tutti i bravi, un sorso a testa e via.') + '<p>Se tradisce uno solo, la passa liscia e gli altri ne bevono 3. Se tradite in due o più, 4 sorsi a ogni infame.</p><button class="b" data-f="patto" data-x="0">Faccio il bravo</button><button class="b v" data-f="patto" data-x="1">Tradisco</button>';
-  else if (q.k === 'autore' && q.ph === 1) c = fr(dom(q)) + '<p>Ne esce una a caso e gli altri devono capire di chi è. Non farti sgamare.</p><input id="frase" maxlength="140" autocomplete="off" aria-label="La tua risposta" placeholder="Scrivi qui"><button class="b" data-f="scritto">Invia in segreto</button>';
-  else if (q.k === 'autore') c = `<p>${dom(q)}</p>` + fr(`«${esc(q.said)}»`) + '<p>Di chi è? Se è tua, accusa qualcun altro e faccia di bronzo.</p>' + elenco('risp', altri);
+  else if (q.k === 'patto') c = fr('Rispetti o tradisci?') + '<p>Se rispettate tutti, bevete 1 a testa. Se tradisce uno solo, gli altri bevono 3. Se tradite in due o più, chi ha tradito beve 4.</p><button class="b" data-f="patto" data-x="0">Rispetto</button><button class="b v" data-f="patto" data-x="1">Tradisco</button>';
+  else if (q.k === 'autore' && q.ph === 1) c = fr(dom(q)) + '<p>Ne esce una a caso e gli altri devono indovinare di chi è.</p><input id="frase" maxlength="140" autocomplete="off" aria-label="La tua risposta" placeholder="Scrivi qui"><button class="b" data-f="scritto">Invia in segreto</button>';
+  else if (q.k === 'autore') c = `<p>${dom(q)}</p>` + fr(`«${esc(q.said)}»`) + '<p>Di chi è? Se è tua, vota un altro.</p>' + elenco('risp', altri);
   else if (q.k === 'giuria') c = `<p><b>${nome(q.ev.who)}</b> dice che non è andata così.</p>` + fr(`<b>${nome(q.ev.by)}</b>: ${miss(q.ev.mid, q.ev.who)}`) + '<button class="b" data-f="giuria" data-x="1">Missione valida</button><button class="b v" data-f="giuria" data-x="0">Non vale</button>';
-  else if (q.k === 'riflessi') return `<div class="velo"><div class="scontrino">${testa}<p>Tocca appena diventa verde. L'ultimo beve 3. Chi fa il furbo e tocca prima, pure.</p><button class="riflesso ${rif?.via ? 'via' : ''}" data-r="1">${rif?.via ? 'Tocca!' : 'Aspetta…'}</button></div></div>`;
+  else if (q.k === 'riflessi') return `<div class="velo"><div class="scontrino">${testa}<p>Tocca appena diventa verde. L'ultimo beve 3. Chi tocca prima beve 3.</p><button class="riflesso ${rif?.via ? 'via' : ''}" data-r="1">${rif?.via ? 'Tocca!' : 'Aspetta…'}</button></div></div>`;
   return `<div class="velo"><div class="scontrino">${testa}<div class="tempo"><i></i></div>${c}</div></div>`;
 }
 setInterval(() => { const e = $('.tempo i'), q = S?.inf?.round; if (e && q) e.style.width = `${Math.max(0, Math.min(100, (q.end - ora()) / (q.k === 'giuria' || q.ph === 2 ? 45 : q.k === 'autore' ? 100 : 60) * 100))}%`; }, 250);
 function esito(q) {
   const r = q.res || {}, N = l => l.map(i => `<b>${nome(i)}</b>`).join(', '), bev = (l, n) => l.length === 1 ? `${N(l)} beve ${sorsi(n)}.` : `${N(l)} bevono ${sorsi(n)} a testa.`;
-  if (q.k === 'punta') { const a = Object.entries(r.n || {}).sort((x, y) => y[1] - x[1]); if (!a.length) return '<p class="frase">Nessuno ha votato. Un sorso a testa, conigli.</p>';
+  if (q.k === 'punta') { const a = Object.entries(r.n || {}).sort((x, y) => y[1] - x[1]); if (!a.length) return '<p class="frase">Nessuno ha votato. Un sorso a testa.</p>';
     const v = a.filter(x => x[1] === a[0][1]).map(x => x[0]); return `<p>${dom(q)}</p><p class="frase">${bev(v, Math.min(4, a[0][1]))}</p>${barre(a.map(([i, n]) => [i, n === 1 ? '1 voto' : `${n} voti`]))}`; }
   if (q.k === 'quanti') { const g = Object.entries(r.g || {}); if (!g.length) return '<p class="frase">Nessuno ha risposto. Un sorso a testa.</p>'; const d = g.map(([i, n]) => [i, Math.abs(n - r.yes)]), m = Math.max(...d.map(x => x[1]));
-    return `<p>${dom(q)}</p><p class="conto">${r.yes} su ${r.tot}</p><p class="frase">${m === 0 ? 'Avete indovinato tutti. Beve chi ha detto sì: se lo merita.' : bev(d.filter(x => x[1] === m).map(x => x[0]), 3)}</p>${barre(g.map(([i, n]) => [i, `diceva ${n}`]))}`; }
-  if (q.k === 'patto') { const a = Object.entries(r.a || {}), t = a.filter(x => x[1]).map(x => x[0]); return `<p class="frase">${!t.length ? 'Avete fatto tutti i bravi. Un sorso a testa, che noia.' : t.length === 1 ? `${N(t)} vi ha fregati tutti. Gli altri bevono 3 sorsi.` : `Troppi furbi: ${bev(t, 4)}`}</p>`; }
+    return `<p>${dom(q)}</p><p class="conto">${r.yes} su ${r.tot}</p><p class="frase">${m === 0 ? 'Avete indovinato tutti. Un sorso a testa.' : bev(d.filter(x => x[1] === m).map(x => x[0]), 3)}</p>${barre(g.map(([i, n]) => [i, `diceva ${n}`]))}`; }
+  if (q.k === 'patto') { const a = Object.entries(r.a || {}), t = a.filter(x => x[1]).map(x => x[0]); return `<p class="frase">${!t.length ? 'Avete rispettato tutti. Un sorso a testa.' : t.length === 1 ? `${N(t)} ha tradito. Gli altri bevono 3 sorsi.` : `Avete tradito in troppi. ${bev(t, 4)}`}</p>`; }
   if (q.k === 'riflessi') { const a = Object.entries(r.ms || {}), falsi = a.filter(x => x[1] < 0).map(x => x[0]), ok = a.filter(x => x[1] >= 0).sort((x, y) => x[1] - y[1]);
     const u = ok.length > 1 ? [ok.at(-1)[0]] : [], tutti = [...falsi, ...u]; return `<p class="frase">${tutti.length ? bev(tutti, 3) : 'Nessun perdente. Un sorso a testa.'}</p>${barre([...ok.map(([i, n]) => [i, `${n} ms`]), ...falsi.map(i => [i, 'troppo presto'])])}`; }
-  if (q.k === 'autore') { if (!r.author) return '<p class="frase">Nessuno ha scritto niente. Due sorsi a testa, conigli.</p>'; const v = Object.entries(r.votes || {}).filter(x => x[0] !== r.author), g = v.filter(x => x[1] === r.author).map(x => x[0]), s = v.filter(x => x[1] !== r.author).map(x => x[0]);
+  if (q.k === 'autore') { if (!r.author) return '<p class="frase">Nessuno ha scritto niente. Due sorsi a testa.</p>'; const v = Object.entries(r.votes || {}).filter(x => x[0] !== r.author), g = v.filter(x => x[1] === r.author).map(x => x[0]), s = v.filter(x => x[1] !== r.author).map(x => x[0]);
     return `<p>«${esc(q.said)}»</p><p class="frase">Era di <b>${nome(r.author)}</b>.</p><p class="frase">${g.length ? `${nome(r.author)} beve 2. ` : ''}${s.length ? bev(s, 2) : ''}</p>`; }
-  if (q.k === 'giuria') { const no = r.no > r.si; return `<p class="frase">${no ? `Missione bocciata: <b>${nome(q.ev.by)}</b> perde i 2 punti e beve 3 sorsi.` : `Missione valida: <b>${nome(q.ev.who)}</b> beve 4 sorsi per aver fatto storie.`}</p><p>${r.si} per valida, ${r.no} contro</p>`; }
+  if (q.k === 'giuria') { const no = r.no > r.si; return `<p class="frase">${no ? `Missione bocciata: <b>${nome(q.ev.by)}</b> perde i 2 punti e beve 3 sorsi.` : `Missione valida: <b>${nome(q.ev.who)}</b> beve 4 sorsi .`}</p><p>${r.si} per valida, ${r.no} contro</p>`; }
   return '';
 }
 
@@ -357,35 +357,37 @@ function sopra() {
   const v = (h) => `<div class="velo" ${foglio ? 'data-f="chiudi" data-solo="1"' : ''}><div class="scontrino">${h}</div></div>`, f = S?.inf;
   if (S && !locale && f?.st === 'on') {
     const acc = f.acc.find(a => a.who === io.pid);
-    if (acc) return v(`<div class="testa">${tappo(G(acc.by), esc)}<h2>Sgamato?</h2></div><p class="frase"><b>${nome(acc.by)}</b> dice che stai tramando qualcosa. Se ti ha beccato, tocca quale e bevi 3.</p>${S.mine.map(m => `<button class="b v" style="font-size:16px" data-f="ammetti" data-x="${m.id}" data-a="${acc.id}"><span>${miss(m.mid, m.t)}</span></button>`).join('')}<button class="b" data-f="nega" data-a="${acc.id}">Si sbaglia, beve 2</button>`);
+    if (acc) return v(`<div class="testa">${tappo(G(acc.by), esc)}<h2>Sgamato?</h2></div><p class="frase"><b>${nome(acc.by)}</b> dice che stai facendo una missione. Se è vero, tocca quale e bevi 3.</p>${S.mine.map(m => `<button class="b v" style="font-size:16px" data-f="ammetti" data-x="${m.id}" data-a="${acc.id}"><span>${miss(m.mid, m.t)}</span></button>`).join('')}<button class="b" data-f="nega" data-a="${acc.id}">Si sbaglia, beve 2</button>`);
     if (f.round) return htmlRound();
     if (f.last && !visti.has(K('r' + f.last.id))) return v(`<div class="testa"><h2>${TITOLI[f.last.k]}</h2></div>${esito(f.last)}<button class="b" data-f="visto" data-x="r${f.last.id}">Chiudi</button>`);
     const e = f.log.find(e => !visti.has(K('e' + e.id)) && ((e.t === 'fatta' || e.t === 'innocente') && e.who === io.pid || ['innocente', 'sgamata'].includes(e.t) && e.by === io.pid));
     if (e) {
       const ok = t => `<button class="b" data-f="visto" data-x="e${e.id}">${t}</button>`;
       if (e.t === 'fatta') return v(`<div class="testa">${tappo(G(e.by), esc)}<h2>Fregato</h2></div><p>La missione di <b>${nome(e.by)}</b> era</p><p class="frase">${miss(e.mid, e.who)}</p><p class="paga">Bevi 3 sorsi.</p>${ok('Ho bevuto')}${e.cont ? '' : `<button class="testo" data-f="contesta" data-x="${e.id}">Non è vero, chiamo la giuria</button>`}`);
-      if (e.t === 'sgamata') return v(`<div class="testa">${tappo(G(e.who), esc)}<h2>Preso</h2></div><p class="frase">Ci avevi visto giusto. ${miss(e.mid, e.tg)}</p><p class="paga">${nome(e.who)} beve 3 e tu prendi 1 punto.</p>${ok('Goditela')}`);
-      return e.by === io.pid ? v(`<div class="testa">${tappo(G(e.who), esc)}<h2>Innocente</h2></div><p class="frase">${nome(e.who)} stava solo vivendo la sua vita. Bevi 2 per la paranoia.</p>${ok('Ho bevuto')}`) : (segna(K('e' + e.id)), sopra());
+      if (e.t === 'sgamata') return v(`<div class="testa">${tappo(G(e.who), esc)}<h2>Preso</h2></div><p class="frase">Avevi ragione. La missione era: ${miss(e.mid, e.tg)}</p><p class="paga">${nome(e.who)} beve 3 e tu prendi 1 punto.</p>${ok('Chiudi')}`);
+      return e.by === io.pid ? v(`<div class="testa">${tappo(G(e.who), esc)}<h2>Innocente</h2></div><p class="frase">${nome(e.who)} non stava facendo una missione. Bevi 2.</p>${ok('Ho bevuto')}`) : (segna(K('e' + e.id)), sopra());
     }
   }
   if (S && vista === 'tab' && S.board?.card && !animando) return htmlCarta();
-  if (S && vista === 'tab' && S.board?.st === 'end' && !animando && foglio?.t !== 'x' && !visti.has('w' + S.board.roll.id)) return v(`<div class="testa">${ICONE.kebab}<h2>${nome(S.board.win)} ha vinto</h2></div><p class="frase">Primo al kebab. Adesso si vendica: 5 sorsi da distribuire come gli pare.</p>${barre(S.board.order.filter(i => S.players.some(p => p.id === i)).map(i => [i, S.board.pos[i] || 0]).sort((a, b) => b[1] - a[1]).map(([i, n]) => [i, n >= FINE ? 'arrivo' : `casella ${n}`]))}${comando() ? '<button class="b" data-f="rigioca">Rigioca</button>' : ''}<button class="testo" data-f="vistow">Chiudi</button>`);
+  if (S && vista === 'tab' && S.board?.st === 'end' && !animando && foglio?.t !== 'x' && !visti.has('w' + S.board.roll.id)) return v(`<div class="testa">${ICONE.kebab}<h2>${nome(S.board.win)} ha vinto</h2></div><p class="frase">Distribuisce 5 sorsi.</p>${barre(S.board.order.filter(i => S.players.some(p => p.id === i)).map(i => [i, S.board.pos[i] || 0]).sort((a, b) => b[1] - a[1]).map(([i, n]) => [i, n >= FINE ? 'arrivo' : `casella ${n}`]))}${comando() ? '<button class="b" data-f="rigioca">Rigioca</button>' : ''}<button class="testo" data-f="vistow">Chiudi</button>`);
   if (!foglio) return '';
   const chi = '<button class="testo" data-f="chiudi">Chiudi</button>', liv = k => `<div class="liv">${LIVELLI.map(([n, t, d]) => `<button data-f="liv" data-k="${k}" data-x="${n}" aria-pressed="${livello[k] === n}"><b>${t}</b>${d}</button>`).join('')}</div>`;
   if (foglio.t === 'regole') return v(`<div class="testa">${ICONE.regola}<h2>In vigore</h2></div>${S.board.rules.length + S.board.virus.length ? `<ul class="regole">${S.board.rules.map(r => `<li>${testo(r)}</li>`).join('')}${S.board.virus.map(r => `<li>${testo(r)} <b>Ancora ${r.left === 1 ? 'un turno' : `${r.left} turni`}.</b></li>`).join('')}</ul>` : '<p class="frase">Nessuna regola per ora. Arrivano con le caselle Regola e Virus.</p>'}${chi}`);
-  if (foglio.t === 'tabset') return v(`<div class="testa"><h2>Il tabellone</h2></div><p>Quanto volete soffrire?</p>${liv('tab')}<button class="b" data-f="inizia">Inizia</button>${chi}`);
-  if (foglio.t === 'infset') return v(`<div class="testa"><h2>Colpo Basso</h2></div><p>Tre missioni segrete a testa. Non fidatevi di nessuno.</p>${liv('inf')}<p><b>Un round per tutti ogni</b></p><div class="riga">${[5, 10, 20].map(n => `<button class="b ${ogni === n ? '' : 'v'}" data-f="ogni" data-x="${n}">${n} min</button>`).join('')}</div><button class="b g" data-f="iniziainf">Distribuisci le missioni</button>${chi}`);
-  if (foglio.t === 'sgama') return v(`<div class="testa">${ICONE.voto}<h2>Chi accusi?</h2></div><p>Se stava tramando beve 3 e tu ti prendi un punto. Se è innocente, bevi 2 tu e chiedi scusa.</p>${elenco('accusa', S.players.filter(p => p.ph && p.id !== io.pid).map(p => p.id))}${chi}`);
+  if (foglio.t === 'tabset') return v(`<div class="testa"><h2>Il tabellone</h2></div><p>Scegli il livello</p>${liv('tab')}<button class="b" data-f="inizia">Inizia</button>${chi}`);
+  if (foglio.t === 'infset') return v(`<div class="testa"><h2>Colpo Basso</h2></div><p>Tre missioni segrete a testa.</p>${liv('inf')}<p><b>Un round per tutti ogni</b></p><div class="riga">${[5, 10, 20].map(n => `<button class="b ${ogni === n ? '' : 'v'}" data-f="ogni" data-x="${n}">${n} min</button>`).join('')}</div><button class="b g" data-f="iniziainf">Distribuisci le missioni</button>${chi}`);
+  if (foglio.t === 'sgama') return v(`<div class="testa">${ICONE.voto}<h2>Chi accusi?</h2></div><p>Se stava facendo una missione beve 3 e tu prendi un punto. Se no bevi 2 tu.</p>${elenco('accusa', S.players.filter(p => p.ph && p.id !== io.pid).map(p => p.id))}${chi}`);
   if (foglio.t === 'conferma') return v(`<p class="frase">${foglio.d}</p><button class="b" data-f="${foglio.f}" data-x="${foglio.x ?? ''}" data-ok="1">${foglio.b}</button>${chi}`);
-  if (foglio.t === 'carta') { const n = (S.carte || []).filter(c => locale || c.p === io.pid); return v(`<div class="testa">${ICONE.regola}<h2>Una carta vostra</h2></div><p>Uscirà a sorpresa sul tabellone. Mettici dentro nomi, figuracce e roba che capite solo voi.</p>
-    <div class="scelte">${['obbligo', 'verita', 'voto', 'giro', 'regola', 'bevi'].map(k => `<button data-f="tipo" data-x="${k}" aria-pressed="${tipo === k}">${ICONE[k]}${NOMI[k]}</button>`).join('')}</div>
-    <textarea id="testoc" rows="3" maxlength="160" aria-label="Testo della carta" placeholder="${esc(ESEMPI[tipo])}"></textarea><button class="b" data-f="salvacarta">Aggiungi al mazzo</button><p class="attesa">${n.length ? `Ne ${n.length === 1 ? 'hai scritta 1' : `hai scritte ${n.length}`}` : 'Massimo 10 a testa'}</p>${chi}`); }
+  if (foglio.t === 'carta') { const mie = (S.carte || []).map((c, i) => ({ ...c, i })).filter(c => locale || c.p === io.pid || S.host === io.pid && foglio.tutte); return v(`<div class="testa"><h2>Le vostre domande</h2></div><p>${tipo === 'missione' ? 'Una missione segreta. Il bersaglio lo sceglie il gioco: entra dalla prossima partita di Colpo Basso.' : 'Escono a caso durante il tabellone.'} ${locale ? '' : 'Si cancellano quando chiudi la lobby.'}</p>
+    <div class="scelte">${TIPI().map(k => `<button data-f="tipo" data-x="${k}" aria-pressed="${tipo === k}">${ICONE[k] || ICONE.buttafuori}${nomeTipo(k)}</button>`).join('')}</div>
+    <textarea id="testoc" rows="3" maxlength="160" aria-label="Testo" placeholder="${esc(ESEMPI[tipo])}"></textarea><button class="b" data-f="salvacarta">Aggiungi</button>
+    ${mie.length ? `<ul class="mie">${mie.map(c => `<li><span><b>${nomeTipo(c.k)}.</b> ${esc(c.t)}</span><button data-f="toglicarta" data-x="${locale ? c.i : c.id}" aria-label="Togli questa">×</button></li>`).join('')}</ul>` : ''}<button class="b v" data-f="chiudi">${mie.length ? 'Ho finito' : 'Per ora no'}</button>`); }
   if (foglio.t === 'aggiungi') return v(`<label>Nome di chi gioca senza telefono<input id="nuovo" maxlength="14" autocomplete="off"></label><button class="b" data-f="aggiungi">Aggiungi</button>${chi}`);
   return '';
 }
 
 let tipo = 'obbligo';
-const ESEMPI = { obbligo: 'Rifai la faccia che hai fatto a quella cena', verita: 'Che cosa è successo davvero in vacanza?', voto: 'Chi sparirà prima di mezzanotte?', giro: 'Categoria: scuse di Marco. Chi si blocca beve 2.', regola: 'Vietato nominare gli esami. Chi lo fa: un sorso.', bevi: 'Beve chi era a quella festa.' };
+const TIPI = () => ['obbligo', 'verita', 'voto', 'giro', 'regola', 'bevi', ...(locale ? [] : ['missione'])], nomeTipo = k => k === 'missione' ? 'Missione' : NOMI[k];
+const ESEMPI = { obbligo: 'Es. Racconta cosa è successo a Ferragosto', verita: 'Es. Ti piaceva davvero la tua ex?', voto: 'Es. Chi ha rovinato la vacanza?', giro: 'Es. Difetti di Marco. Chi si blocca beve 2.', regola: 'Es. Vietato parlare di esami. Chi lo fa beve 1.', bevi: 'Es. Beve chi era a quella festa.', missione: 'Es. Fagli dire cosa pensa di Marco' };
 
 /* ---------- pagine ---------- */
 function qr(t) { try { const q = window.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch { return ''; } }
@@ -397,7 +399,7 @@ function htmlHome() {
     : v === 'entra' ? `<form class="col" data-s="entra"><label>Codice della lobby<input id="cod" class="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${cod}"></label><label>Come ti chiami?<input id="nome" maxlength="14" autocomplete="off" value="${nm}"></label><button class="b g">Entra</button><button type="button" class="testo" data-f="home">Indietro</button></form>`
     : v === 'locale' ? `<form class="col" data-s="locale"><label>Chi gioca? Un nome alla volta<input id="nuovoloc" maxlength="14" autocomplete="off"></label><button class="b c">Aggiungi</button>${loc.length ? `<ul class="gente">${loc.map((n, i) => `<li>${tappo({ n, c: i }, esc)}<span>${esc(n)}</span><button type="button" data-f="togliloc" data-x="${i}" aria-label="Togli ${esc(n)}">×</button></li>`).join('')}</ul>` : ''}<button type="button" class="b g" data-f="vialoc" ${loc.length < 2 ? 'disabled' : ''}>Al tabellone</button><button type="button" class="testo" data-f="home">Indietro</button></form>`
     : `<div class="col">${DEMO ? '' : '<button class="b g" data-f="p" data-x="crea">Crea una lobby</button><button class="b c" data-f="p" data-x="entra">Entra con un codice</button>'}<button class="b ${DEMO ? 'g' : 'v'}" data-f="p" data-x="locale">Gioca con un telefono solo</button></div>`;
-  return `<div class="home"><div class="poster">${BICCHIERE}</div><div class="wrap"><h1>Ultimo Giro</h1><p style="margin:10px 0 18px">${v === 'home' ? 'Un tabellone, missioni segrete e amici da rovinare.' : ''}</p>${sotto}</div></div>`;
+  return `<div class="home"><div class="poster">${BICCHIERE}</div><div class="wrap"><h1>Ultimo Giro</h1><p style="margin:10px 0 18px">${v === 'home' ? 'Un tabellone per tutti e missioni segrete su ogni telefono.' : ''}</p>${sotto}</div></div>`;
 }
 let loc = mem.get('nomi') || [];
 function htmlLobby() {
@@ -407,10 +409,10 @@ function htmlLobby() {
   <ul class="gente">${S.players.map(p => `<li>${tappo(p, esc)}<span>${esc(p.n)}${p.id === S.host && !locale ? '<small>ha il comando</small>' : p.ph || locale ? '' : '<small>senza tel.</small>'}</span>${c && !locale && p.id !== io.pid ? `<button data-f="caccia" data-x="${p.id}" aria-label="Togli ${esc(p.n)}">×</button>` : ''}</li>`).join('')}</ul>
   ${c && !locale ? '<button class="testo" data-f="nuovo" style="justify-self:start;padding-left:0">Aggiungi qualcuno senza telefono</button>' : ''}
   ${c && !locale ? `<button class="b v" data-f="porta" data-x="${S.aperta ? 0 : 1}">${S.aperta ? 'Ci siamo tutti: chiudi l\'ingresso' : 'Ingresso chiuso: riapri'}</button>` : ''}
-  <section class="gioco"><h2>Il tabellone</h2><p>Tirate il dado e provate ad arrivare al kebab delle cinque. In mezzo c'è di tutto.</p>${b ? '<button class="b" data-f="vai" data-x="tab">Vai al tabellone</button>' : ''}${c ? `<button class="b ${b ? 'v' : ''}" data-f="tabset" ${S.players.length < 2 ? 'disabled' : ''}>${b ? 'Ricomincia da capo' : S.players.length < 2 ? 'Servono almeno 2 persone' : 'Inizia'}</button>` : b ? '' : '<p><b>Lo fa partire chi ha il comando.</b></p>'}</section>
-  <button class="b c" data-f="carta">Scrivete le vostre carte${S.carte?.length ? ` (${S.carte.length})` : ''}</button>
-  ${locale ? '' : `<section class="gioco inf"><h2>Colpo Basso</h2><p>Missioni segrete per fregare gli amici, tutta la sera. Va avanti anche mentre giocate al tabellone.</p>${f ? '<button class="b c" data-f="vai" data-x="inf">Vai alle missioni</button>' : ''}${c && f?.st !== 'on' ? `<button class="b g" data-f="infset" ${tel < 3 ? 'disabled' : ''}>${tel < 3 ? 'Servono almeno 3 telefoni' : f ? 'Nuova partita' : 'Inizia'}</button>` : f || c ? '' : '<p><b>La fa partire chi ha il comando.</b></p>'}</section>`}
-  <div class="riga">${!c ? '<button class="testo" data-f="comando">Prendi il comando</button>' : ''}<button class="testo" data-f="via">${locale ? 'Torna all\'inizio' : 'Esci dalla lobby'}</button></div></div></div>`;
+  <section class="gioco"><h2>Il tabellone</h2><p>Si tira il dado. Ogni casella è una sfida, vince chi arriva per primo al kebab.</p>${b ? '<button class="b" data-f="vai" data-x="tab">Vai al tabellone</button>' : ''}${c ? `<button class="b ${b ? 'v' : ''}" data-f="tabset" ${S.players.length < 2 ? 'disabled' : ''}>${b ? 'Ricomincia da capo' : S.players.length < 2 ? 'Servono almeno 2 persone' : 'Inizia'}</button>` : b ? '' : '<p><b>Lo fa partire chi ha il comando.</b></p>'}</section>
+  <button class="b c" data-f="carta">Aggiungi le vostre domande${S.carte?.length ? ` (${S.carte.length})` : ''}</button>
+  ${locale ? '' : `<section class="gioco inf"><h2>Colpo Basso</h2><p>Ognuno ha tre missioni segrete contro gli altri. Si può giocare insieme al tabellone.</p>${f ? '<button class="b c" data-f="vai" data-x="inf">Vai alle missioni</button>' : ''}${c && f?.st !== 'on' ? `<button class="b g" data-f="infset" ${tel < 3 ? 'disabled' : ''}>${tel < 3 ? 'Servono almeno 3 telefoni' : f ? 'Nuova partita' : 'Inizia'}</button>` : f || c ? '' : '<p><b>La fa partire chi ha il comando.</b></p>'}</section>`}
+  <div class="riga">${!c ? '<button class="testo" data-f="comando">Prendi il comando</button>' : ''}${c && !locale ? '<button class="testo" data-f="finelobby">Chiudi la lobby</button>' : ''}<button class="testo" data-f="via">${locale ? 'Torna all\'inizio' : 'Esci dalla lobby'}</button></div></div></div>`;
 }
 let chApp = '', chSopra = '';
 function disegna() {
@@ -467,16 +469,18 @@ const F = {
   accendi,
   async invita() { const d = { title: 'Ultimo Giro', text: `Entra nella lobby ${S.code}`, url: link() }; try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(d.url); avvisa('Link copiato'); } } catch (e) { if (e.name !== 'AbortError') avvisa(`Il codice è ${S.code}`); } },
   carta() { foglio = { t: 'carta' }; disegna(); }, tipo(x) { const t = $('#testoc').value; tipo = x; disegna(); $('#testoc').value = t; }, porta: x => chiama('door', { p_open: x === '1' }),
-  async salvacarta() { const t = $('#testoc').value.trim(); if (!t) return avvisa('Scrivi la carta prima di aggiungerla');
-    if (locale) { S.carte = [...S.carte, { p: 'p0', k: tipo, t }].slice(-60); mem.set('carte', S.carte); S.v++; } else if (!await chiama('card', { p_k: tipo, p_t: t })) return;
-    $('#testoc').value = ''; disegna(); avvisa('Carta aggiunta al mazzo'); },
+  async salvacarta() { const t = $('#testoc').value.trim(); if (!t) return avvisa('Scrivi qualcosa prima di aggiungere');
+    if (locale) { S.carte = [...S.carte, { id: Date.now(), p: 'p0', k: tipo, t }].slice(-60); mem.set('carte', S.carte); S.v++; } else if (!await chiama('card', { p_k: tipo, p_t: t })) return;
+    $('#testoc').value = ''; disegna(); avvisa('Aggiunta'); },
+  async toglicarta(x) { if (locale) { S.carte = S.carte.filter((_, i) => i !== +x); mem.set('carte', S.carte); S.v++; disegna(); } else await chiama('uncard', { p_id: +x }); },
+  async finelobby(_, e) { if (!e.dataset.ok) return conferma('Chiudi la lobby per tutti? Si cancellano partite, nomi e domande.', 'Chiudi la lobby', 'finelobby'); try { await rpc('end', firma()); esci(); avvisa('Lobby chiusa, cancellato tutto'); } catch (err) { foglio = null; disegna(); avvisa(err.regola ? err.message : 'Non sono riuscito a chiuderla. Riprova.'); } },
   nuovo() { foglio = { t: 'aggiungi' }; disegna(); }, async aggiungi() { const n = $('#nuovo').value; if (await chiama('add', { p_name: n })) { foglio = null; disegna(); } },
   async caccia(x, e) { if (!e.dataset.ok) return conferma(`Togliere ${nome(x)} dalla lobby?`, 'Togli', 'caccia', x); foglio = null; await chiama('kick', { p_who: x }); disegna(); },
   comando(_, e) { if (!e.dataset.ok) return conferma('Prendi il comando se chi ha creato la lobby non può più usare il telefono. Potrai avviare e chiudere le partite.', 'Prendi il comando', 'comando'); foglio = null; return chiama('host'); },
   async via(_, e) { if (locale) return esci(); if (!e.dataset.ok) return conferma('Esci dalla lobby? Perdi i tuoi punti e le tue missioni.', 'Esci', 'via'); try { await rpc('kick', firma({ p_who: io.pid })); } catch { /* esce lo stesso */ } esci(); },
-  async iniziainf() { const d = MISSIONI.map((m, i) => [m[0], i]).filter(m => m[0] <= livello.inf && (livello.inf < 3 || m[0] > 1) && (livello.inf !== 2 || m[0] > 1 || m[1] % 2)).map(m => m[1]); if (await chiama('inf_start', { p_lvl: livello.inf, p_every: ogni, p_deck: d })) { foglio = null; aperte.clear(); vista = 'inf'; disegna(); } },
+  async iniziainf() { const d = MISSIONI.map((m, i) => [m[0], i]).filter(m => m[0] <= livello.inf && (livello.inf < 3 || m[0] > 1) && (livello.inf !== 2 || m[0] > 1 || m[1] % 2)).map(m => m[1]); for (const c of S.carte || []) if (c.k === 'missione') d.push(1000 + c.id, 1000 + c.id, 1000 + c.id); if (await chiama('inf_start', { p_lvl: livello.inf, p_every: ogni, p_deck: d })) { foglio = null; aperte.clear(); vista = 'inf'; disegna(); } },
   scopri(x) { aperte.add(+x); disegna(); }, copri(x) { aperte.delete(+x); disegna(); },
-  fatta(x, e) { if (!e.dataset.ok) return conferma('L\'hai fregato sul serio? Lo sapranno tutti, e può sempre chiamare la giuria.', 'Sì, l\'ho fregato', 'fatta', x); foglio = null; aperte.clear(); return chiama('mission', { p_id: +x, p_what: 'fatta' }); },
+  fatta(x, e) { if (!e.dataset.ok) return conferma('Missione riuscita? Il bersaglio può contestarla e far votare gli altri.', 'Sì, riuscita', 'fatta', x); foglio = null; aperte.clear(); return chiama('mission', { p_id: +x, p_what: 'fatta' }); },
   cambia(x, e) { if (!e.dataset.ok) return conferma(S.gratis ? 'Il primo cambio è gratis. Dal secondo costa 2 sorsi.' : 'Bevi 2 sorsi e ricevi un\'altra missione.', S.gratis ? 'Cambia' : 'Bevo e cambio', 'cambia', x); foglio = null; aperte.clear(); return chiama('mission', { p_id: +x, p_what: 'cambio' }); },
   sgama() { foglio = { t: 'sgama' }; disegna(); }, async accusa(x) { foglio = null; if (await chiama('accuse', { p_who: x })) avvisa(`${G(x).n} deve rispondere`); disegna(); },
   ammetti: (x, e) => chiama('reply', { p_acc: +e.dataset.a, p_mission: +x }), nega: (_, e) => chiama('reply', { p_acc: +e.dataset.a }),
@@ -502,7 +506,7 @@ document.addEventListener('submit', async ev => {
   if (t === 'locale') { const n = $('#nuovoloc').value.trim(); $('#nuovoloc').value = ''; if (!n) return; if (loc.length >= 20) return avvisa('Massimo 20 persone'); if (loc.some(x => x.toLowerCase() === n.toLowerCase())) return avvisa(`C'è già ${n}`); loc.push(n); mem.set('nomi', loc); disegna(); $('#nuovoloc').focus(); return; }
   const n = $('#nome').value.trim(); if (!n) return avvisa('Scrivi il tuo nome'); mem.set('nome', n);
   if (occupato) return; occupato = true;
-  try { const e0 = await rpc(t === 'crea' ? 'create' : 'join', t === 'crea' ? { p_name: n } : { p_code: $('#cod').value, p_name: n }); if (e0.errore) return avvisa(e0.errore); io = e0; mem.set('io', io); S = null; vista = 'lobby'; ricevi(await rpc('get', firma({ p_v: 0 }))); history.replaceState(null, '', location.pathname); }
+  try { const e0 = await rpc(t === 'crea' ? 'create' : 'join', t === 'crea' ? { p_name: n } : { p_code: $('#cod').value, p_name: n }); if (e0.errore) return avvisa(e0.errore); io = e0; mem.set('io', io); S = null; vista = 'lobby'; foglio = t === 'crea' ? { t: 'carta' } : null; ricevi(await rpc('get', firma({ p_v: 0 }))); history.replaceState(null, '', location.pathname); }
   catch (e) { avvisa(e instanceof TypeError ? 'Sei senza connessione. Riprova quando torna.' : e.message); } finally { occupato = false; }
 });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S && vista === 'tab') disegna(); }, 150); });

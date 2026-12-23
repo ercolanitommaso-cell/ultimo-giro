@@ -52,4 +52,9 @@ t('codici a caso bloccati dopo 30, anche fingendo altri indirizzi', n === 10, n)
 ip = '9.9.9.3'; t('gli altri entrano lo stesso', !!(await c('festa_join', { p_code: A.code, p_name: 'Dario' })).j.token);
 n = 0; for (let i = 0; i < 25; i++) if ((await c('festa_create', { p_name: 'x' })).j.errore) n++; t('lobby in serie bloccate dopo 20', n === 5, n);
 n = 0; for (let i = 0; i < 15; i++) if ((await c('festa_card', { ...k(B), p_k: 'voto', p_t: 'c' + i })).s === 400) n++; t('massimo 10 carte a testa', n === 5, n);
+const cs = (await c('festa_get', k(A))).j.carte; ip = '9.9.9.5'; const Z = (await c('festa_join', { p_code: A.code, p_name: 'Zed' })).j;
+await c('festa_uncard', { ...k(Z), p_id: cs[0].id }); t('non tolgo le carte altrui', (await c('festa_get', k(A))).j.carte.length === cs.length);
+await c('festa_uncard', { ...k(B), p_id: cs[0].id }); await c('festa_uncard', { ...k(A), p_id: cs[1].id }); t('tolgo le mie, e chi comanda tutte', (await c('festa_get', k(A))).j.carte.length === cs.length - 2);
+t('chiudere la lobby vietato agli altri', (await c('festa_end', k(B))).s === 400);
+await c('festa_end', k(A)); t('lobby chiusa per tutti', (await c('festa_get', k(A))).s === 400 && (await c('festa_get', k(B))).s === 400);
 console.log(`${ok} superate, ${ko} fallite`);
