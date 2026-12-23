@@ -1,4 +1,4 @@
-import { CARTE, PACCHI, MISSIONI, ROUND, LIVELLI } from './contenuti.js';
+import { SPIEGA, CARTE, PACCHI, MISSIONI, ROUND, LIVELLI } from './contenuti.js';
 import { ICONE, DADO, tappo, BICCHIERE } from './disegni.js';
 import { URL_DB, CHIAVE } from './config.js';
 
@@ -55,7 +55,7 @@ function pulisci_tab(b, players) {
   const order = [...new Set(lista(b.order, 40).map(id))]; if (!order.length) order.push(...players.map(p => p.id));
   const o = { g: intero(b.g, 0, 1e15), st: b.st === 'end' ? 'end' : 'on', lvl: intero(b.lvl, 1, 3), order, turn: intero(b.turn, 0, order.length - 1), pos: {}, card: carta(b.card),
     rules: lista(b.rules, 3).map(carta).filter(Boolean), virus: lista(b.virus, 10).map(v => { const c = carta(v); return c && { ...c, p: id(v.p), left: intero(v.left, 0, 9) }; }).filter(Boolean),
-    used: lista(b.used, 400).map(u => String(u).slice(0, 60)), roll: null };
+    map: Array.isArray(b.map) && b.map.length === FINE && b.map.every(k => Object.hasOwn(NOMI, k)) && b.map[FINE - 1] === 'kebab' ? b.map.slice() : MAPPA0, used: lista(b.used, 400).map(u => String(u).slice(0, 60)), roll: null };
   for (const i of order) o.pos[i] = intero(b.pos?.[i], 0, FINE);
   if (b.roll && typeof b.roll === 'object') o.roll = { id: intero(b.roll.id, 0, 1e15), who: id(b.roll.who), n: intero(b.roll.n, 1, 6), da: intero(b.roll.da, 0, FINE), a: intero(b.roll.a, 0, FINE) };
   if (o.st === 'end') { o.win = id(b.win); if (!o.roll) return null; } if (o.roll && !order.includes(o.roll.who)) o.roll = null;
@@ -136,12 +136,21 @@ function bip(f = 440, d = .08, tipo = 'square', v = .05) {
 const vibra = p => { try { navigator.vibrate?.(p); } catch { /* */ } };
 
 /* ---------- tabellone ---------- */
-const CASELLE = [null, 'bevi', 'giro', 'voto', 'duello', 'regola', 'taxi', 'obbligo', 'pacco',
-  'giro', 'verita', 'giacca', 'voto', 'virus', 'duello', 'bar', 'bomba',
-  'scambio', 'obbligo', 'bevi', 'pacco', 'regola', 'verita', 'duello', 'buttafuori',
-  'bar', 'voto', 'giro', 'virus', 'taxi', 'bomba', 'verita', 'giacca',
-  'duello', 'pacco', 'obbligo', 'voto', 'scambio', 'buttafuori', 'bomba', 'kebab'];
-const FINE = 40;
+const FINE = 45, FILA = 10;
+// Queste allungano la partita e stanno sempre allo stesso posto. Tutte le altre si mescolano a ogni partita.
+const FISSE = { 12: 'giacca', 18: 'scambio', 26: 'buttafuori', 33: 'giacca', 38: 'scambio', 41: 'giacca', 43: 'buttafuori', 45: 'kebab' };
+const LIBERE = Object.entries({ voto: 4, duello: 5, obbligo: 5, verita: 4, giro: 4, regola: 3, virus: 2, bomba: 3, pacco: 3, bevi: 2, bar: 1, taxi: 1 }).flatMap(([k, n]) => Array(n).fill(k));
+function nuovaMappa() {
+  let m;
+  for (let prova = 0; prova < 300; prova++) {
+    const l = [...LIBERE]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+    m = Array.from({ length: FINE }, (_, i) => FISSE[i + 1] || l.pop());
+    if (m.every((k, i) => k !== m[i + 1])) break; // mai due uguali di fila
+  }
+  return m;
+}
+const MAPPA0 = nuovaMappa();
+const casella = (b, n) => (b.map || MAPPA0)[n - 1];
 const NOMI = { duello: 'Duello', voto: 'Al tre', regola: 'Regola', virus: 'Virus', giro: 'Giro', obbligo: 'Obbligo', verita: 'Verità', bomba: 'Bomba', bevi: 'Bevi', pacco: 'Pacco',
   bar: 'Bancone', taxi: 'Passaggio', buttafuori: 'Fuori', giacca: 'Giacca', scambio: 'Scambio', kebab: 'Kebab' };
 const ZONE = [['Pre a casa', '21:00'], ['In fila', '23:30'], ['In pista', '01:00'], ['After', '03:30'], ['Kebab', '05:00']];
@@ -161,7 +170,7 @@ const possoGiocare = () => { const t = turno(S.board); return locale || t === io
 function nuovaPartita() {
   const order = S.players.map(p => p.id); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   rollVisto = 0; foglio = null; vista = 'tab';
-  return salva({ g: Date.now(), st: 'on', lvl: livello.tab, order, turn: 0, pos: Object.fromEntries(order.map(i => [i, 0])), roll: null, card: null, rules: [], virus: [], used: [] });
+  return salva({ g: Date.now(), map: nuovaMappa(), st: 'on', lvl: livello.tab, order, turn: 0, pos: Object.fromEntries(order.map(i => [i, 0])), roll: null, card: null, rules: [], virus: [], used: [] });
 }
 function pesca(b, tipo, chi) {
   const liv = b.lvl, k = c => tipo + CARTE[tipo].indexOf(c);
@@ -182,7 +191,7 @@ async function tira() {
   if (animando || S.board.card || S.board.st !== 'on') return;
   const b = copia(), chi = b.order[b.turn], n = 1 + Math.floor(Math.random() * 6), da = b.pos[chi] || 0, a = Math.min(FINE, da + n);
   b.roll = { id: Date.now(), who: chi, n, da, a }; b.pos[chi] = a;
-  const k = CASELLE[a];
+  const k = casella(b, a);
   if (k === 'kebab') { b.st = 'end'; b.win = chi; }
   else b.card = CARTE[k] ? pesca(b, k, chi) : { id: Date.now(), k, a: chi };
   await salva(b);
@@ -198,20 +207,20 @@ function chiudi(f) {
 const testo = c => esc(c.t).replace(/\{([ABC])\}/g, (_, x) => `<b>${nome(c[x.toLowerCase()])}</b>`);
 
 function htmlTab() {
-  const b = S.board, larga = matchMedia('(min-width:900px)').matches, col = larga ? 8 : 4;
+  const b = S.board, larga = matchMedia('(min-width:900px)').matches, col = larga ? 9 : 3;
   let h = '';
   for (let z = 0; z < 5; z++) {
     const celle = [];
-    for (let r = 0; r < 8 / col; r++) {
-      const base = z * 8 + r * col, indietro = (z * 8 / col + r) % 2 === 1;
+    for (let r = 0; r < 9 / col; r++) {
+      const base = z * 9 + r * col, indietro = (z * 9 / col + r) % 2 === 1;
       const riga = Array.from({ length: col }, (_, i) => {
-        const n = base + i + 1, k = CASELLE[n], ult = i === col - 1;
-        const dir = n === FINE ? 'no' : ult ? 'g' + (n % 8 === 0 ? ' gz' : '') : indietro ? 's' : 'd';
-        return `<div class="cella ${dir} ${SPECIALI.includes(k) ? 'sp' : ''}" data-n="${n}"><i>${n}</i>${ICONE[k]}<b>${NOMI[k]}</b></div>`;
+        const n = base + i + 1, k = casella(b, n), ult = i === col - 1;
+        const dir = n === FINE ? 'no' : ult ? 'g' + (n % 9 === 0 ? ' gz' : '') : indietro ? 's' : 'd';
+        return `<button class="cella ${dir} ${SPECIALI.includes(k) ? 'sp' : ''}" data-n="${n}" data-f="spiega" data-x="${k}"><i>${n}</i>${ICONE[k]}<b>${NOMI[k]}</b></button>`;
       });
       celle.push(...(indietro ? riga.reverse() : riga));
     }
-    h += `<section class="zona z${z}"><header class="${col === 8 && z % 2 ? 'dx' : 'sx'}"><h2>${ZONE[z][0]}</h2><time>${ZONE[z][1]}</time></header><div class="caselle">${celle.join('')}</div></section>`;
+    h += `<section class="zona z${z}"><header class="${z % 2 ? 'dx' : 'sx'}"><h2>${ZONE[z][0]}</h2><time>${ZONE[z][1]}</time></header><div class="caselle">${celle.join('')}</div></section>`;
   }
   return `<div class="tab"><div class="pista">${h}${b.order.map(i => `<div class="ped" data-p="${i}">${tappo(G(i), esc)}</div>`).join('')}</div></div><div class="banco"><div id="banco"></div></div>`;
 }
@@ -269,6 +278,13 @@ function accendi() {
     bip(m < 6000 ? 1100 : 800, .04); conto.t = setTimeout(passo, Math.max(140, Math.min(900, m / 22)));
   }; passo(); disegna();
 }
+let crono = null;
+function timer(n) {
+  clearInterval(crono); const fine = Date.now() + n * 1000;
+  const passo = () => { const e = $('#timer'), m = Math.ceil((fine - Date.now()) / 1000); if (!e) return clearInterval(crono);
+    if (m <= 0) { clearInterval(crono); e.textContent = 'Tempo scaduto'; bip(660, .5, 'triangle', .2); vibra([300, 100, 300]); } else { if (m <= 3 && e.textContent !== String(m)) bip(880, .06); e.textContent = String(m); } };
+  passo(); crono = setInterval(passo, 200);
+}
 const elenco = (f, ids, x = '') => `<div class="scelte">${ids.map(i => `<button data-f="${f}" data-x="${i}" ${x}>${tappo(G(i), esc)}${nome(i)}</button>`).join('')}</div>`;
 function htmlCarta() {
   const b = S.board, c = b.card, A = nome(c.a), posso = possoGiocare(), altri = b.order.filter(i => i !== c.a && S.players.some(p => p.id === i));
@@ -279,25 +295,27 @@ function htmlCarta() {
   const fr = t => `<p class="frase ${t.length > 110 ? 'lunga' : ''}">${t}</p>`, paga = t => `<p class="paga">${t}</p>`;
   if (c.k === 'duello') { corpo = fr(testo(c)) + paga(`Chi perde beve ${sorsi(c.n)} e torna indietro di 2.`);
     tasti = `<p><b>Chi ha perso?</b></p>` + elenco('perde', [c.a, c.b]) + salta; }
-  else if (c.k === 'voto') { corpo = fr(testo(c)) + paga('Al tre puntate tutti il dito. Un sorso per ogni dito, massimo 4.'); tasti = ok() + salta; }
-  else if (c.k === 'regola') { corpo = fr(testo(c)) + paga('Vale finché non escono altre tre regole.'); tasti = '<button class="b" data-f="regolaok">Vale da adesso</button>' + salta; }
-  else if (c.k === 'virus') { corpo = fr(testo(c)) + paga(`Dura due turni di ${A}.`); tasti = '<button class="b" data-f="virusok">Contagia</button>' + salta; }
-  else if (c.k === 'obbligo' || c.k === 'verita') { corpo = `<p><b>${c.k === 'obbligo' ? 'Tocca a' : 'Risponde'} ${A}</b></p>` + fr(testo(c)) + paga('Se lo fai vai avanti di 1. Se no bevi 3.');
-    tasti = `<button class="b" data-f="coraggio">${c.k === 'obbligo' ? 'L\'ha fatto' : 'Ha risposto'}</button><button class="b v" data-f="avanti">Non lo fa: beve 3</button>`; }
+  else if (c.k === 'voto') { corpo = fr(testo(c)) + paga('Contate fino a tre e puntate tutti il dito su una persona. Ognuno beve un sorso per ogni dito che ha addosso, massimo 4.'); tasti = ok() + salta; }
+  else if (c.k === 'regola') { corpo = fr(testo(c)) + paga('Vale per tutti da subito, finché non escono altre tre regole. La ritrovi in "Regole".'); tasti = '<button class="b" data-f="regolaok">Vale da adesso</button>' + salta; }
+  else if (c.k === 'virus') { corpo = fr(testo(c)) + paga(`Vale finché ${A} non ha giocato altri due turni. Gli altri controllano.`); tasti = '<button class="b" data-f="virusok">Contagia</button>' + salta; }
+  else if (c.k === 'obbligo' || c.k === 'verita') { corpo = `<p><b>${c.k === 'obbligo' ? 'Tocca a' : 'Risponde'} ${A}</b></p>` + fr(testo(c)) + paga(`${c.k === 'obbligo' ? 'Se lo fai' : 'Se rispondi'} vai avanti di 1 casella. Se non vuoi, bevi 3 sorsi.`);
+    tasti = `<button class="b" data-f="coraggio">${c.k === 'obbligo' ? 'L\'ha fatto' : 'Ha risposto'}</button><button class="b v" data-f="avanti">Non vuole: beve 3</button>`; }
   else if (c.k === 'bomba') {
     if (conto?.st === 'on') { cl = 'miccia batte'; return `<div class="velo"><div class="scontrino ${cl}"><div class="testa">${ICONE.bomba}<h2>Passa!</h2></div>${fr(testo(c))}<div class="conto">${ICONE.bomba}</div></div></div>`; }
     if (conto?.st === 'bum') { cl = 'miccia'; corpo = '<p class="conto" style="font-size:72px">Boom</p>' + fr('Chi ha il telefono in mano beve 4 sorsi.'); tasti = '<button class="b c" data-f="avanti">Bevuto, avanti</button>'; }
-    else { corpo = fr(testo(c)) + paga('Inizia ' + A + '. Quando scoppia, chi ha il telefono in mano beve 4 sorsi.'); tasti = '<button class="b" data-f="accendi">Accendi la miccia</button>' + salta; } }
+    else { corpo = fr(testo(c)) + paga(`Accendi la miccia. Comincia ${A}: risponde e passa subito il telefono a chi ha accanto. Quando scoppia, chi lo ha in mano beve 4 sorsi.`); tasti = '<button class="b" data-f="accendi">Accendi la miccia</button>' + salta; } }
   else if (c.k === 'pacco') {
-    if (!c.o) { corpo = fr(`C'è un pacco per <b>${A}</b>. Può essere buono o cattivo. Lo apri o lo dai a qualcuno?`); tasti = `<button class="b" data-f="apri" data-x="${c.a}">Lo apre ${A}</button><p><b>Oppure lo dà a</b></p>` + elenco('apri', altri); }
+    if (!c.o) { corpo = fr(`C'è un pacco per <b>${A}</b>. Dentro c'è una cosa buona o una cattiva. Lo apre o lo fa aprire a un altro?`); tasti = `<button class="b" data-f="apri" data-x="${c.a}">Lo apre ${A}</button><p><b>Oppure lo dà a</b></p>` + elenco('apri', altri); }
     else { corpo = `<p><b>Apre ${nome(c.o)}</b></p>` + fr(esc(PACCHI[c.i][0])); tasti = ok(); } }
   else if (c.k === 'bevi') { corpo = fr(testo(c)); tasti = ok('Bevuto, avanti') + salta; }
-  else if (c.k === 'giro') { corpo = fr(testo(c)) + paga(`Inizia ${A}.`); tasti = ok() + salta; }
-  else if (c.k === 'bar') { corpo = fr(`<b>${A}</b> sceglie con chi bere uno shot, o 3 sorsi.`); tasti = elenco('avanti', altri) + salta; }
+  else if (c.k === 'giro') { corpo = fr(testo(c)) + paga(`Risponde per primo ${A}, poi uno alla volta gli altri in senso orario.`); tasti = ok() + salta; }
+  else if (c.k === 'bar') { corpo = fr(`<b>${A}</b> sceglie una persona. Bevono insieme uno shot, o 3 sorsi a testa.`); tasti = elenco('avanti', altri) + salta; }
   else if (c.k === 'taxi') { corpo = fr(`<b>${A}</b> trova un passaggio: avanti di 3. L'ultimo in classifica beve 2.`); tasti = '<button class="b" data-f="sposta" data-x="3">Sali</button>'; }
   else if (c.k === 'giacca') { corpo = fr(`<b>${A}</b> ha perso la giacca: indietro di 3 e beve 2.`); tasti = '<button class="b" data-f="sposta" data-x="-3">Torna a cercarla</button>'; }
-  else if (c.k === 'buttafuori') { corpo = fr(`Il buttafuori caccia <b>${A}</b>: beve 2 e torna alla casella 9.`); tasti = '<button class="b" data-f="fuori">Torna in fila</button>'; }
+  else if (c.k === 'buttafuori') { corpo = fr(`Il buttafuori caccia <b>${A}</b>: beve 2 e torna alla casella ${FILA}.`); tasti = '<button class="b" data-f="fuori">Torna in fila</button>'; }
   else if (c.k === 'scambio') { corpo = fr(`<b>${A}</b> scambia il posto con chi vuole. L'altro beve 2.`); tasti = elenco('scambia', altri) + '<button class="testo" data-f="avanti">Resta dov\'è</button>'; }
+  const sec = c.k !== 'virus' && +(/(\d+) secondi/.exec(c.t || '')?.[1] || 0);
+  if (sec >= 10 && sec <= 120) corpo += `<button class="b g" data-f="timer" data-x="${sec}"><span id="timer">Fai partire ${sec} secondi</span></button>`;
   if (!posso) tasti = `<p class="attesa">Decide ${A}</p>`;
   return `<div class="velo"><div class="scontrino ${cl}">${testa}${corpo}${tasti}</div></div>`;
 }
@@ -397,7 +415,8 @@ function sopra() {
   if (S && vista === 'tab' && S.board?.st === 'end' && !animando && foglio?.t !== 'x' && !visti.has('w' + S.board.roll.id)) return v(`<div class="testa">${ICONE.kebab}<h2>${nome(S.board.win)} ha vinto</h2></div><p class="frase">Distribuisce 5 sorsi.</p>${barre(S.board.order.filter(i => S.players.some(p => p.id === i)).map(i => [i, S.board.pos[i] || 0]).sort((a, b) => b[1] - a[1]).map(([i, n]) => [i, n >= FINE ? 'arrivo' : `casella ${n}`]))}${comando() ? '<button class="b" data-f="rigioca">Rigioca</button>' : ''}<button class="testo" data-f="vistow">Chiudi</button>`);
   if (!foglio) return '';
   const chi = '<button class="testo" data-f="chiudi">Chiudi</button>', liv = k => `<div class="liv">${LIVELLI.map(([n, t, d]) => `<button data-f="liv" data-k="${k}" data-x="${n}" aria-pressed="${livello[k] === n}"><b>${t}</b>${d}</button>`).join('')}</div>`;
-  if (foglio.t === 'regole') return v(`<div class="testa">${ICONE.regola}<h2>In vigore</h2></div>${S.board.rules.length + S.board.virus.length ? `<ul class="regole">${S.board.rules.map(r => `<li>${testo(r)}</li>`).join('')}${S.board.virus.map(r => `<li>${testo(r)} <b>Ancora ${r.left === 1 ? 'un turno' : `${r.left} turni`}.</b></li>`).join('')}</ul>` : '<p class="frase">Nessuna regola per ora. Arrivano con le caselle Regola e Virus.</p>'}${chi}`);
+  if (foglio.t === 'regole') return v(`<div class="testa">${ICONE.regola}<h2>In vigore</h2></div>${S.board.rules.length + S.board.virus.length ? `<ul class="regole">${S.board.rules.map(r => `<li>${testo(r)}</li>`).join('')}${S.board.virus.map(r => `<li>${testo(r)} <b>Ancora ${r.left === 1 ? 'un turno' : `${r.left} turni`}.</b></li>`).join('')}</ul>` : '<p class="frase">Nessuna regola per ora. Arrivano con le caselle Regola e Virus.</p>'}<h3 style="font-size:22px">Cosa fanno le caselle</h3><ul class="guida">${Object.keys(SPIEGA).map(k => `<li>${ICONE[k]}<span><b>${NOMI[k]}.</b> ${SPIEGA[k]}</span></li>`).join('')}</ul>${chi}`);
+  if (foglio.t === 'spiega' && NOMI[foglio.k]) return v(`<div class="testa">${ICONE[foglio.k]}<h2>${NOMI[foglio.k]}</h2></div><p class="frase lunga">${SPIEGA[foglio.k]}</p><button class="b" data-f="chiudi">Ho capito</button>`);
   if (foglio.t === 'tabset') return v(`<div class="testa"><h2>Il tabellone</h2></div><p>Scegli il livello</p>${liv('tab')}<button class="b" data-f="inizia">Inizia</button>${chi}`);
   if (foglio.t === 'infset') return v(`<div class="testa"><h2>Colpo Basso</h2></div><p>Tre missioni segrete a testa.</p>${liv('inf')}<p><b>Un round per tutti ogni</b></p><div class="riga">${[5, 10, 20].map(n => `<button class="b ${ogni === n ? '' : 'v'}" data-f="ogni" data-x="${n}">${n} min</button>`).join('')}</div><button class="b g" data-f="iniziainf">Distribuisci le missioni</button>${chi}`);
   if (foglio.t === 'sgama') return v(`<div class="testa">${ICONE.voto}<h2>Chi accusi?</h2></div><p>Se stava facendo una missione beve 3 e tu prendi un punto. Se no bevi 2 tu.</p>${elenco('accusa', S.players.filter(p => p.ph && p.id !== io.pid).map(p => p.id))}${chi}`);
@@ -484,13 +503,14 @@ const F = {
   togliloc(x) { loc.splice(+x, 1); mem.set('nomi', loc); disegna(); },
   vialoc() { locale = true; S = { v: 1, bv: 0, carte: mem.get('carte') || [], code: '', host: 'p0', players: loc.map((n, i) => ({ id: 'p' + i, n, c: i, ph: false })), board: null, inf: null, mine: [] }; vista = 'lobby'; foglio = { t: 'tabset' }; disegna(); },
   vai(x) { vista = x; foglio = null; disegna(); }, chiudi() { foglio = null; disegna(); },
+  timer: x => timer(+x), spiega(x) { foglio = { t: 'spiega', k: x }; disegna(); },
   regole() { foglio = { t: 'regole' }; disegna(); }, tabset() { foglio = { t: 'tabset' }; disegna(); }, infset() { foglio = { t: 'infset' }; disegna(); },
   liv(x, e) { livello[e.dataset.k] = +x; disegna(); }, ogni(x) { ogni = +x; disegna(); },
   inizia: nuovaPartita, rigioca() { livello.tab = S.board.lvl; return nuovaPartita(); }, tira,
   vistow() { segna('w' + S.board.roll.id); disegna(); },
   avanti: () => chiudi(), perde: x => chiudi(b => muovi(b, x, -2)), coraggio: () => chiudi((b, c) => muovi(b, c.a, 1)),
   regolaok: () => chiudi((b, c) => { b.rules = [...b.rules, c].slice(-3); }), virusok: () => chiudi((b, c) => b.virus.push({ ...c, p: c.a, left: 2 })),
-  sposta: x => chiudi((b, c) => muovi(b, c.a, +x)), fuori: () => chiudi((b, c) => { b.pos[c.a] = 9; }),
+  sposta: x => chiudi((b, c) => muovi(b, c.a, +x)), fuori: () => chiudi((b, c) => { b.pos[c.a] = FILA; }),
   scambia: x => chiudi((b, c) => { [b.pos[c.a], b.pos[x]] = [b.pos[x], b.pos[c.a]]; }),
   apri(x) { const b = copia(), i = Math.floor(Math.random() * PACCHI.length); Object.assign(b.card, { o: x, i }); muovi(b, x, PACCHI[i][1]); return salva(b); },
   accendi,
